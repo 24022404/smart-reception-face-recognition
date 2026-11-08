@@ -15,8 +15,20 @@ const TU = {
     cg_chac: 'Match', cg_gan: 'Near threshold', cg_la: 'Unknown', cg_cho: 'Scanning',
     chao_sang: 'Good morning', chao_trua: 'Good afternoon', chao_chieu: 'Good afternoon', chao_toi: 'Good evening',
     nhan_quen: 'Recognised', nhan_la: 'Not registered', moi_dung: 'Please step in front of the camera',
+    mc_moi: 'Please look at the camera', toan_man: 'Full screen (Esc to exit)',
+    cd_cong_ty: 'Company & idle screen', cd_cong_ty_mo: 'Shown on the greeting screen when nobody is in front of the camera.',
+    ct_chon_logo: 'Upload logo', ct_doi_logo: 'Change logo', ct_xoa_logo: 'Remove', ct_logo_mo: 'PNG, JPG or WebP. Large images are shrunk automatically.',
+    ct_ten: 'Company name', ct_ten_ph: 'e.g. ABC Company', ct_khong_logo: 'No logo',
+    ct_man_cho: 'Show the idle screen (large clock and company name) after 10 seconds with nobody in view',
+    ct_sai_anh: 'Could not read that image',
     xin_chao: 'Hello', la_1: 'You are not registered yet', la_n: '{n} people are not registered yet',
-    khung_la: 'UNKNOWN', khung_quet: 'SCANNING…', nguoi_la: 'Unknown',
+    khung_la: 'UNKNOWN', khung_quet: 'SCANNING…', nguoi_la: 'Unknown', khung_gia: 'PHOTO?', cg_gia: 'Possible photo',
+    gia_tieu_de: 'Could not verify', gia_dong: 'Please look at the camera in person', nhan_gia: 'Not a live face',
+    nk_gia: 'Possible photo or screen — not greeted', cl_that: 'Live face', ts_chong_gia: 'Anti-spoofing', bat: 'On', tat_chu: 'Off',
+    chip_gia: 'Spoof?', nk_gia_ten: 'Suspected spoof', giong_ai: 'looked like {ten}', loc_gia: 'Spoof',
+    gia_hom_nay: '{n} suspected spoof', cd_chong_gia: 'Anti-spoofing',
+    cd_chong_gia_mo: 'Do not greet anyone holding up a printed photo or a phone screen. Turn off if real faces are often rejected (e.g. very dark room).',
+    cd_chong_gia_nhan: 'Block photos and screens',
     uv_khong_mat: 'No face in view', uv_quet: 'Scanning…', uv_trong: 'No one registered yet',
     bd_can: 'Needs at least 2 registered photos',
     nk_chao: 'Greeted {ten}', nk_gan: ' (near threshold)', nk_la: 'Unknown face detected', nk_trong: 'No events yet',
@@ -29,7 +41,23 @@ const TU = {
     song: 'Live', tat: 'Offline', anh_1: '{n} photo', anh_n: '{n} photos', nguong_x: 'threshold {x}', nhan_ms: 'recognition {x} ms',
     gio_phut: '{h}h {m}m', phut: '{m}m',
     tim_ph: 'Search by name', nguoi_1: '{n} person', nguoi_n: '{n} people', nen_3_5: ' · 3–5 recommended',
-    them_anh: '+ Add photo', them_anh_title: 'Add a photo of {ten} from the camera', xoa_nguoi_title: 'Remove {ten}',
+    cd_sao_luu: 'Backup & restore', sl_tai: 'Download backup', sl_khoi_phuc: 'Restore from file…', sl_dang_tai: 'Restoring…',
+    cd_sao_luu_mo: 'One .zip file with everyone’s profile, face photos, the activity log and these settings. It contains face photos: keep it somewhere safe.',
+    sl_hoi: 'Replace ALL current data with the data in “{f}”?\n\nA copy of the current data is saved first in the “sao_luu” folder next to app.py.',
+    sl_dang_tao: 'Preparing backup…',
+    trung_tieu_de: 'Already registered?', trung_mo: 'This face looks very much like someone already in the list:',
+    trung_kc: 'distance {d} (below {n} means the same person)', trung_mo_ho_so: 'Open {ten}’s profile',
+    trung_van_tao: 'Create new anyway', trung_huy: 'Cancel',
+    them_anh: '+ Add 1 photo', chup_hd: 'Guided capture', chup_hd_mo: 'Takes 5 angles automatically — about 15 seconds.',
+    hd_thang: 'Look straight at the camera', hd_ben_1: 'Turn your head slightly to one side', hd_ben_2: 'Now turn to the other side',
+    hd_len: 'Tilt your head up a little', hd_xuong: 'Tilt your head down a little',
+    hdn_thang: 'Straight', hdn_ben_1: 'Side', hdn_ben_2: 'Other side', hdn_len: 'Up', hdn_xuong: 'Down',
+    hd_giu: 'Hold still…', hd_khong_mat: 'No face in view', hd_nhieu_mat: 'Only one person in the frame, please',
+    hd_gan_hon: 'Come a little closer', hd_dang_chup: 'Taking photo…', hd_da_chup: 'Done', hd_da_co: 'Already taken',
+    hd_cho: 'Waiting', hd_dang: 'Now', hd_xong: 'All done!', hd_xong_phu: '{n} new photos added for {ten}.',
+    hd_tien_do: '{a} / {b} photos', hd_chup_luon: 'Capture now', hd_bo_qua: 'Skip', hd_huy: 'Cancel', hd_hoan_tat: 'Finish',
+    hd_nap: 'Starting the face guide…', hd_khong_mp: 'Automatic guide unavailable — press “Capture now” for each pose.',
+    hd_loi: 'Could not take the photo, trying again…', them_anh_title: 'Add a photo of {ten} from the camera', xoa_nguoi_title: 'Remove {ten}',
     xoa_anh_title: 'Delete photo {i} of {ten}', anh_alt: 'Photo {i} of {ten}', khong_xem: 'No preview',
     khong_xem_title: 'Registered before photos were saved',
     ds_trong_1: 'No one yet. Go to ', ds_trong_2: ' to register the first person.',
@@ -37,7 +65,7 @@ const TU = {
     them_phu: 'Register someone new',
     b1b: 'Stand alone', b1: ' in front of the camera, about one metre away.',
     b2b: 'Fill in the profile', b2: ' and tick the consent box.',
-    b3b: 'Press Create', b3: ' to save and take the first photo.',
+    b3b: 'Press Create', b3: ' — the first photo is taken, then a short guide captures 4 more angles.',
     loai_nv: 'Employees', loai_khach: 'Guests', tab_tat_ca: 'All', mot_nv: 'Employee', mot_khach: 'Guest',
     f_loai: 'Type', f_ma_nv: 'Employee ID', f_ho_ten: 'Full name', f_danh_xung: 'Title', f_phong_ban: 'Department',
     f_chuc_vu: 'Position', f_don_vi: 'Company', f_gap_ai: 'Visiting', f_het_han: 'Valid until', f_trang_thai: 'Status',
@@ -45,7 +73,7 @@ const TU = {
     tt_dang_lam: 'Active', tt_da_nghi: 'Left', tt_het_han: 'Expired', chua_dong_y_chip: 'Consent not confirmed',
     dx_khong: '— none —', bat_buoc: 'required', vd_ma_nv: 'e.g. NV001', vd_phong_ban: 'e.g. Accounting',
     vd_don_vi: 'e.g. ABC Company', vd_gap_ai: 'Who they are here to see',
-    tao_va_chup: 'Create & capture first photo', them_buoc: 'Then add 2–4 more photos from the profile page.',
+    tao_va_chup: 'Create & capture first photo', them_buoc: 'Next: a short guide takes 4 more angles (about 15 seconds).',
     luu: 'Save changes', ve_ds: '← People', ho_so_thong_tin: 'Profile', ho_so_anh: 'Face photos',
     ho_so_gap: 'Recent visits', ho_so_gap_sap: 'Visit history will appear here once the activity log is added.',
     xoa_nguoi_nut: 'Delete this person', dang_ky_ngay: 'Registered {d}', xoa_anh_nut: 'Delete photo', dong: 'Close',
@@ -96,8 +124,20 @@ const TU = {
     cg_chac: 'Chắc chắn', cg_gan: 'Gần ngưỡng', cg_la: 'Người lạ', cg_cho: 'Đang quét',
     chao_sang: 'Chào buổi sáng', chao_trua: 'Chào buổi trưa', chao_chieu: 'Chào buổi chiều', chao_toi: 'Chào buổi tối',
     nhan_quen: 'Đã nhận diện', nhan_la: 'Chưa đăng ký', moi_dung: 'Mời bạn đứng trước camera',
+    mc_moi: 'Mời bạn nhìn vào camera', toan_man: 'Toàn màn hình (Esc để thoát)',
+    cd_cong_ty: 'Công ty và màn hình chờ', cd_cong_ty_mo: 'Hiện trên màn hình chào khi không có ai đứng trước camera.',
+    ct_chon_logo: 'Tải logo lên', ct_doi_logo: 'Đổi logo', ct_xoa_logo: 'Xóa', ct_logo_mo: 'Ảnh PNG, JPG hoặc WebP. Ảnh lớn sẽ tự thu nhỏ.',
+    ct_ten: 'Tên công ty', ct_ten_ph: 'Ví dụ: Công ty ABC', ct_khong_logo: 'Chưa có logo',
+    ct_man_cho: 'Hiện màn hình chờ (đồng hồ lớn và tên công ty) sau 10 giây không có ai',
+    ct_sai_anh: 'Không đọc được ảnh này',
     xin_chao: 'Xin chào', la_1: 'Bạn chưa có trong danh sách', la_n: '{n} người chưa có trong danh sách',
-    khung_la: 'NGƯỜI LẠ', khung_quet: 'ĐANG QUÉT…', nguoi_la: 'Người lạ',
+    khung_la: 'NGƯỜI LẠ', khung_quet: 'ĐANG QUÉT…', nguoi_la: 'Người lạ', khung_gia: 'ẢNH GIẢ?', cg_gia: 'Nghi ảnh giả',
+    gia_tieu_de: 'Không xác minh được', gia_dong: 'Vui lòng nhìn trực tiếp vào camera', nhan_gia: 'Không phải mặt thật',
+    nk_gia: 'Nghi ảnh in / màn hình, không chào', cl_that: 'Mặt thật', ts_chong_gia: 'Chống giả mạo', bat: 'Bật', tat_chu: 'Tắt',
+    chip_gia: 'Giả mạo?', nk_gia_ten: 'Nghi giả mạo', giong_ai: 'trông giống {ten}', loc_gia: 'Giả mạo',
+    gia_hom_nay: '{n} lần nghi giả mạo', cd_chong_gia: 'Chống giả mạo',
+    cd_chong_gia_mo: 'Không chào khi có người giơ ảnh in hoặc màn hình điện thoại lên camera. Tắt đi nếu mặt thật hay bị từ chối (ví dụ phòng quá tối).',
+    cd_chong_gia_nhan: 'Chặn ảnh in và màn hình',
     uv_khong_mat: 'Chưa thấy khuôn mặt', uv_quet: 'Đang quét…', uv_trong: 'Chưa có ai đăng ký',
     bd_can: 'Cần ít nhất 2 ảnh đăng ký',
     nk_chao: 'Đã chào {ten}', nk_gan: ' (gần ngưỡng)', nk_la: 'Phát hiện người lạ', nk_trong: 'Chưa có sự kiện',
@@ -110,7 +150,23 @@ const TU = {
     song: 'Đang chạy', tat: 'Mất tín hiệu', anh_1: '{n} ảnh', anh_n: '{n} ảnh', nguong_x: 'ngưỡng {x}', nhan_ms: 'nhận diện {x} ms',
     gio_phut: '{h} giờ {m} phút', phut: '{m} phút',
     tim_ph: 'Tìm theo tên', nguoi_1: '{n} người', nguoi_n: '{n} người', nen_3_5: ' · nên có 3–5 ảnh',
-    them_anh: '+ Thêm ảnh', them_anh_title: 'Chụp thêm ảnh cho {ten} từ camera', xoa_nguoi_title: 'Xóa {ten}',
+    cd_sao_luu: 'Sao lưu và khôi phục', sl_tai: 'Tải bản sao lưu', sl_khoi_phuc: 'Khôi phục từ file…', sl_dang_tai: 'Đang khôi phục…',
+    cd_sao_luu_mo: 'Một file .zip gồm hồ sơ mọi người, ảnh khuôn mặt, nhật ký ra vào và các cài đặt này. File có ảnh khuôn mặt nên hãy cất ở nơi an toàn.',
+    sl_hoi: 'Thay TOÀN BỘ dữ liệu hiện tại bằng dữ liệu trong “{f}”?\n\nTrước khi thay, hệ thống tự lưu một bản của dữ liệu hiện tại vào thư mục “sao_luu” cạnh app.py.',
+    sl_dang_tao: 'Đang chuẩn bị bản sao lưu…',
+    trung_tieu_de: 'Người này đã được đăng ký?', trung_mo: 'Khuôn mặt này rất giống một người đã có trong danh sách:',
+    trung_kc: 'khoảng cách {d} (dưới {n} là cùng một người)', trung_mo_ho_so: 'Mở hồ sơ {ten}',
+    trung_van_tao: 'Vẫn tạo người mới', trung_huy: 'Hủy',
+    them_anh: '+ Chụp 1 ảnh', chup_hd: 'Chụp có hướng dẫn', chup_hd_mo: 'Tự chụp 5 góc mặt, mất khoảng 15 giây.',
+    hd_thang: 'Nhìn thẳng vào camera', hd_ben_1: 'Quay nhẹ đầu sang một bên', hd_ben_2: 'Giờ quay sang bên còn lại',
+    hd_len: 'Ngẩng đầu lên một chút', hd_xuong: 'Cúi đầu xuống một chút',
+    hdn_thang: 'Nhìn thẳng', hdn_ben_1: 'Một bên', hdn_ben_2: 'Bên kia', hdn_len: 'Ngẩng lên', hdn_xuong: 'Cúi xuống',
+    hd_giu: 'Giữ yên…', hd_khong_mat: 'Chưa thấy khuôn mặt', hd_nhieu_mat: 'Chỉ một người trong khung hình thôi nhé',
+    hd_gan_hon: 'Lại gần camera hơn một chút', hd_dang_chup: 'Đang chụp…', hd_da_chup: 'Đã chụp', hd_da_co: 'Đã có',
+    hd_cho: 'Chờ', hd_dang: 'Đang làm', hd_xong: 'Xong rồi!', hd_xong_phu: 'Đã thêm {n} ảnh mới cho {ten}.',
+    hd_tien_do: '{a} / {b} ảnh', hd_chup_luon: 'Chụp luôn', hd_bo_qua: 'Bỏ qua', hd_huy: 'Hủy', hd_hoan_tat: 'Hoàn tất',
+    hd_nap: 'Đang khởi động hướng dẫn…', hd_khong_mp: 'Không chạy được hướng dẫn tự động. Bấm “Chụp luôn” cho từng tư thế.',
+    hd_loi: 'Chụp chưa được, đang thử lại…', them_anh_title: 'Chụp thêm ảnh cho {ten} từ camera', xoa_nguoi_title: 'Xóa {ten}',
     xoa_anh_title: 'Xóa ảnh {i} của {ten}', anh_alt: 'Ảnh {i} của {ten}', khong_xem: 'Không có ảnh',
     khong_xem_title: 'Đăng ký từ trước khi có chức năng lưu ảnh',
     ds_trong_1: 'Chưa có ai. Vào mục ', ds_trong_2: ' để đăng ký người đầu tiên.',
@@ -118,7 +174,7 @@ const TU = {
     them_phu: 'Đăng ký người mới',
     b1b: 'Đứng một mình', b1: ' trước camera, cách khoảng một mét.',
     b2b: 'Điền hồ sơ', b2: ' và đánh dấu ô đồng ý.',
-    b3b: 'Bấm Tạo', b3: ' để lưu và chụp ảnh đầu tiên.',
+    b3b: 'Bấm Tạo', b3: ' — chụp ảnh đầu tiên, rồi hướng dẫn chụp thêm 4 góc mặt.',
     loai_nv: 'Nhân viên', loai_khach: 'Khách', tab_tat_ca: 'Tất cả', mot_nv: 'Nhân viên', mot_khach: 'Khách',
     f_loai: 'Loại', f_ma_nv: 'Mã nhân viên', f_ho_ten: 'Họ và tên', f_danh_xung: 'Danh xưng', f_phong_ban: 'Phòng ban',
     f_chuc_vu: 'Chức vụ', f_don_vi: 'Đơn vị / công ty', f_gap_ai: 'Đến gặp', f_het_han: 'Hết hạn ngày', f_trang_thai: 'Trạng thái',
@@ -126,7 +182,7 @@ const TU = {
     tt_dang_lam: 'Đang làm', tt_da_nghi: 'Đã nghỉ', tt_het_han: 'Hết hạn', chua_dong_y_chip: 'Chưa xác nhận đồng ý',
     dx_khong: '— không —', bat_buoc: 'bắt buộc', vd_ma_nv: 'Ví dụ: NV001', vd_phong_ban: 'Ví dụ: Kế toán',
     vd_don_vi: 'Ví dụ: Công ty ABC', vd_gap_ai: 'Đến gặp ai',
-    tao_va_chup: 'Tạo và chụp ảnh đầu tiên', them_buoc: 'Sau đó chụp thêm 2–4 ảnh ở trang hồ sơ.',
+    tao_va_chup: 'Tạo và chụp ảnh đầu tiên', them_buoc: 'Tiếp theo: hướng dẫn chụp thêm 4 góc mặt (khoảng 15 giây).',
     luu: 'Lưu thay đổi', ve_ds: '← Danh sách người', ho_so_thong_tin: 'Thông tin', ho_so_anh: 'Ảnh khuôn mặt',
     ho_so_gap: 'Lần gặp gần đây', ho_so_gap_sap: 'Lịch sử ra vào sẽ hiện ở đây khi có nhật ký.',
     xoa_nguoi_nut: 'Xóa người này', dang_ky_ngay: 'Đăng ký ngày {d}', xoa_anh_nut: 'Xóa ảnh', dong: 'Đóng',
@@ -169,6 +225,7 @@ const TU = {
   },
 };
 
+const t_ = (...a) => t(...a);      // dùng khi tên t bị một biến khác che mất
 function t(khoa, thay = {}) {
   let chu = TU[NGON_NGU][khoa] ?? TU.en[khoa] ?? khoa;
   for (const [k, v] of Object.entries(thay)) chu = chu.replaceAll(`{${k}}`, v);
@@ -251,10 +308,48 @@ function dat_den(ok) {
 }
 
 // ===== Màn hình chào (index.html) =====
+// =====================================================================
+//  MediaPipe (tìm mặt trong trình duyệt): nạp 1 lần, dùng cho màn chào và cho "Chụp có hướng dẫn".
+//  Ưu tiên bản có sẵn trong máy (thư mục thu_vien) -> chạy được khi không có mạng.
+// =====================================================================
+const NGUON_MP = [
+  { thu_vien: '/thu_vien/mediapipe', mo_hinh: '/thu_vien/mediapipe/blaze_face_short_range.tflite' },
+  { thu_vien: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21',
+    mo_hinh: 'https://storage.googleapis.com/mediapipe-models/face_detector/' +
+             'blaze_face_short_range/float16/1/blaze_face_short_range.tflite' },
+];
+let mp_dang_nap = null;
+function nap_thu_vien_mp() {
+  if (!mp_dang_nap) mp_dang_nap = (async () => {
+    for (const n of NGUON_MP) {
+      try {
+        const mp = await import(`${n.thu_vien}/vision_bundle.mjs`);
+        const tep = await mp.FilesetResolver.forVisionTasks(`${n.thu_vien}/wasm`);
+        console.log('MediaPipe lấy từ', n.thu_vien);
+        return { FaceDetector: mp.FaceDetector, tep, mo_hinh: n.mo_hinh };
+      } catch (e) { console.warn('Không nạp được MediaPipe từ', n.thu_vien); }
+    }
+    mp_dang_nap = null;
+    throw new Error('không có MediaPipe');
+  })();
+  return mp_dang_nap;
+}
+
+// Hướng mặt từ các điểm MediaPipe trả về (0 = mắt phải, 1 = mắt trái, 2 = đầu mũi, 3 = miệng).
+//   ngang: mũi lệch khỏi giữa hai mắt (0 = nhìn thẳng, âm/dương = quay sang hai bên)
+//   doc  : mũi nằm ở đâu giữa mắt và miệng (nhỏ đi khi ngẩng lên, lớn lên khi cúi xuống)
+function huong_mat(d) {
+  const k = d.keypoints;
+  if (!k || k.length < 4) return null;
+  const mx = (k[0].x + k[1].x) / 2, my = (k[0].y + k[1].y) / 2;
+  const kc_mat = Math.hypot(k[0].x - k[1].x, k[0].y - k[1].y) || 1e-6;
+  return { ngang: (k[2].x - mx) / kc_mat, doc: (k[2].y - my) / ((k[3].y - my) || 1e-6) };
+}
+
 function chay_man_hinh_chao() {
-  const GIU_GIAY = 4;          // người đi khỏi rồi vẫn giữ thẻ thêm 4 giây
+  const GIU_GIAY = 0.6;        // người đi khỏi rồi vẫn giữ thẻ thêm 0,6 giây (đủ để chớp mắt / quay đầu không làm thẻ nháy)
   const SO_MAU_DO_THI = 60;    // đồ thị giữ 60 lần đo gần nhất
-  const MAU = { chac: '#5BD6B4', gan: '#6CC9F5', la: '#F2B35B', cho: '#C9D1DD', xam: '#5D6779', nhat: '#8B95A7' };
+  const MAU = { chac: '#5BD6B4', gan: '#6CC9F5', la: '#F2B35B', gia: '#F07167', cho: '#C9D1DD', xam: '#5D6779', nhat: '#8B95A7' };
   const video = document.getElementById('video');
   const khung_the = document.getElementById('cac-the');
   video.crossOrigin = 'anonymous';     // để MediaPipe được phép đọc hình
@@ -267,12 +362,56 @@ function chay_man_hinh_chao() {
       now.toLocaleTimeString(VUNG(), { hour: '2-digit', minute: '2-digit' });
     document.getElementById('ngay').textContent =
       now.toLocaleDateString(VUNG(), { weekday: 'long', day: 'numeric', month: 'long' });
+    document.getElementById('mc-gio').textContent = now.toLocaleTimeString(VUNG(), { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('mc-ngay').textContent =
+      now.toLocaleDateString(VUNG(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   }
-  cap_nhat_dong_ho(); setInterval(cap_nhat_dong_ho, 10000);
+  cap_nhat_dong_ho(); setInterval(cap_nhat_dong_ho, 5000);
 
   // Lời chào do quản trị viên đặt trong Settings (lấy từ server); chưa tải xong thì dùng mặc định
   let ban_man_chao = '';
-  goi_api('/api/man_chao').then(d => { LOI_CHAO = d.loi_chao; ban_man_chao = JSON.stringify(d); }).catch(() => {});
+  let bat_man_cho = true;
+  goi_api('/api/man_chao').then(d => {
+    LOI_CHAO = d.loi_chao; ban_man_chao = JSON.stringify(d);
+    bat_man_cho = d.man_cho !== false;
+    if (d.cong_ty) { document.getElementById('ten-dau').textContent = d.cong_ty; document.title = d.cong_ty; }
+    document.getElementById('mc-cong-ty').textContent = d.cong_ty || 'FaceGreet';
+    if (d.logo) {
+      for (const id of ['logo-dau', 'mc-logo']) {
+        const img = document.getElementById(id);
+        img.src = `${API}/api/logo?v=${d.logo}`; img.hidden = false;
+      }
+      document.body.classList.add('co-logo');
+    }
+  }).catch(() => {});
+
+  // ---- Màn hình chờ: không có ai trong 10 giây -> đồng hồ lớn + tên công ty ----
+  const CHO_GIAY = 10;
+  const man_cho = document.getElementById('man-cho');
+  let lan_thay_nguoi = Date.now();
+  function cap_nhat_man_cho(co_nguoi) {
+    const bay_gio = Date.now();
+    if (co_nguoi) lan_thay_nguoi = bay_gio;
+    const hien = bat_man_cho && !che_do_thong_so && bay_gio - lan_thay_nguoi > CHO_GIAY * 1000;
+    if (hien !== man_cho.classList.contains('hien')) {
+      man_cho.classList.toggle('hien', hien);
+      document.body.classList.toggle('dang-cho', hien);
+      if (hien) cap_nhat_dong_ho();
+    }
+  }
+
+  // Bấm vào màn hình chờ (hoặc gõ phím) -> quay lại màn chào ngay, để còn bấm được các nút
+  function danh_thuc() { lan_thay_nguoi = Date.now(); cap_nhat_man_cho(false); }
+  man_cho.addEventListener('pointerdown', danh_thuc);
+  document.addEventListener('keydown', danh_thuc);
+
+  // ---- Toàn màn hình: để màn chào trông như một thiết bị ở cửa ----
+  const nut_toan_man = document.getElementById('nut-toan-man');
+  nut_toan_man.onclick = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen().catch(() => {});
+  };
+  document.addEventListener('fullscreenchange', () => document.body.classList.toggle('toan-man', !!document.fullscreenElement));
 
   // ---- Nút "Show stats" ----
   let che_do_thong_so = false;
@@ -281,6 +420,7 @@ function chay_man_hinh_chao() {
     document.body.classList.toggle('hud', che_do_thong_so);
     e.target.textContent = che_do_thong_so ? t('an_ts') : t('hien_ts');
     if (che_do_thong_so) { cap_nhat_thong_so(); tai_ban_do(); } else xoa_lop_ngam();
+    lan_thay_nguoi = Date.now(); cap_nhat_man_cho(false);
   };
 
   // ---- Thẻ chào ----
@@ -304,7 +444,7 @@ function chay_man_hinh_chao() {
     el.innerHTML = '<div class="loi-chao"></div><div class="ten"></div><div class="nhan"></div>';
     el.querySelector('.loi-chao').textContent = loi_chao;
     el.querySelector('.ten').textContent = ten;
-    el.querySelector('.nhan').textContent = nhan || (loai === 'la' ? t('nhan_la') : t('nhan_quen'));
+    el.querySelector('.nhan').textContent = nhan || (loai === 'la' ? t('nhan_la') : loai === 'gia' ? t('nhan_gia') : t('nhan_quen'));
     khung_the.appendChild(el);
     cac_the[khoa] = { el, lan_cuoi: Date.now() };
   }
@@ -330,9 +470,29 @@ function chay_man_hinh_chao() {
   const may_lay_mau = document.createElement('canvas');
   may_lay_mau.width = 16; may_lay_mau.height = 12;
   const ve_mau = may_lay_mau.getContext('2d', { willReadFrequently: true });
+  // ---- Hình có đang chạy không? ----
+  // Mất kết nối thì thẻ <img> vẫn giữ khung hình cuối cùng. Nếu cứ tìm mặt trên khung hình "đứng" đó
+  // thì người đã đi rồi vẫn bị coi là đang đứng trước camera (và vẫn hiện tên). Hình không đổi 3 giây
+  // -> coi là hình đứng: bỏ qua mọi khuôn mặt và nối lại video.
+  let anh_truoc = null, luc_hinh_doi = Date.now(), luc_noi_lai = 0, hinh_dung = false;
+  const may_dung = document.createElement('canvas'); may_dung.width = 64; may_dung.height = 48;
+  const ve_dung = may_dung.getContext('2d', { willReadFrequently: true });
+  function kiem_tra_hinh(px) {
+    const bay_gio = Date.now();
+    const khac = !px || !anh_truoc || px.length !== anh_truoc.length || px.some((v, i) => v !== anh_truoc[i]);
+    if (px && khac) { luc_hinh_doi = bay_gio; anh_truoc = px; }
+    hinh_dung = bay_gio - luc_hinh_doi > 3000;
+    if (hinh_dung) {
+      mat_tb = []; vua_mat_tb = [];
+      if (bay_gio - luc_noi_lai > 5000) { luc_noi_lai = bay_gio; video.src = `${API}/video_feed?r=${bay_gio}`; }
+    }
+  }
+
   function cap_nhat_anh_sang() {
     try {
-      if (!video.naturalWidth) return;
+      if (!video.naturalWidth) { kiem_tra_hinh(null); return; }
+      ve_dung.drawImage(video, 0, 0, 64, 48);                 // ảnh 64x48 đủ nhạy để thấy nhiễu của camera thật
+      kiem_tra_hinh(ve_dung.getImageData(0, 0, 64, 48).data);
       ve_mau.drawImage(video, 0, 0, 16, 12);
       const px = ve_mau.getImageData(0, 0, 16, 12).data;
       let r = 0, g = 0, b = 0;
@@ -351,6 +511,7 @@ function chay_man_hinh_chao() {
   // 4 trạng thái: đang nhận diện (mặt vừa xuất hiện), chắc chắn (xa ngưỡng), gần giống (sát ngưỡng), người lạ
   function trang_thai(r) {
     if (r.dang_cho) return 'cho';
+    if (r.gia_mao) return 'gia';
     if (!r.ten) return 'la';
     return r.khoang_cach < nguong - 0.10 ? 'chac' : 'gan';
   }
@@ -396,7 +557,7 @@ function chay_man_hinh_chao() {
       for (const [px, py] of (r.diem || [])) {
         ve.beginPath(); ve.arc(doi_x(px), doi_y(py), 2.5, 0, Math.PI * 2); ve.fill();
       }
-      const nhan = r.dang_cho ? t('khung_quet')
+      const nhan = r.dang_cho ? t('khung_quet') : r.gia_mao ? t('khung_gia')
         : `${r.ten ? r.ten + (trang_thai(r) === 'gan' ? '?' : '') : t('khung_la')}  ${r.khoang_cach.toFixed(2)}`;
       ve.font = '600 13px Inter, "Segoe UI", Arial, sans-serif';
       const rong = ve.measureText(nhan).width + 12;
@@ -458,6 +619,7 @@ function chay_man_hinh_chao() {
     document.getElementById('ts-model').textContent = t.model;
     document.getElementById('ts-detector').textContent = t.detector;
     document.getElementById('ts-nguong').textContent = t.nguong.toFixed(2);
+    document.getElementById('ts-chong-gia').textContent = t.chong_gia_mao ? t_('bat') : t_('tat_chu');
     document.getElementById('ts-tim-mat').textContent = `${t.tim_mat_ms} ms`;
     document.getElementById('ts-nhan-dien').textContent = `${t.nhan_dien_ms} ms`;
     document.getElementById('tk-chay').textContent = dinh_dang_thoi_gian(t.chay_giay);
@@ -507,7 +669,7 @@ function chay_man_hinh_chao() {
       fig.innerHTML = '<img alt=""><figcaption></figcaption>';
       fig.querySelector('img').src = r.anh;
       fig.querySelector('img').style.borderColor = MAU[trang_thai(r)];
-      fig.querySelector('figcaption').textContent = r.ten ? r.ten + (trang_thai(r) === 'gan' ? '?' : '') : t('nguoi_la');
+      fig.querySelector('figcaption').textContent = r.gia_mao ? t('cg_gia') : r.ten ? r.ten + (trang_thai(r) === 'gan' ? '?' : '') : t('nguoi_la');
       khung.appendChild(fig);
     }
   }
@@ -583,6 +745,7 @@ function chay_man_hinh_chao() {
     ve_ban_do(ket_qua);
     const cl = (chinh && chinh.chat_luong) || {};
     dat_chat_luong('cl-goc', cl.goc_mat); dat_chat_luong('cl-net', cl.do_net); dat_chat_luong('cl-tp', cl.tuong_phan);
+    dat_chat_luong('cl-that', chinh ? chinh.diem_that : null);
 
     const mau_kc = {};
     for (const r of ket_qua.filter(r => !r.dang_cho)) {
@@ -602,14 +765,6 @@ function chay_man_hinh_chao() {
   //  rồi gửi vị trí lên server (5 lần/giây). Server chỉ còn việc nhận ra TÊN.
   //  Nếu không nạp được MediaPipe (không có mạng...) thì server tự bám mặt như trước.
   // =====================================================================
-  // Ưu tiên bản có sẵn trong máy (thư mục thu_vien) -> chạy được khi không có mạng.
-  // Thiếu file thì mới tải từ mạng.
-  const NGUON_MP = [
-    { thu_vien: '/thu_vien/mediapipe', mo_hinh: '/thu_vien/mediapipe/blaze_face_short_range.tflite' },
-    { thu_vien: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21',
-      mo_hinh: 'https://storage.googleapis.com/mediapipe-models/face_detector/' +
-               'blaze_face_short_range/float16/1/blaze_face_short_range.tflite' },
-  ];
   let bo_tim = null;                     // bộ tìm mặt MediaPipe (null = chưa có)
   let mat_tb = [], vua_mat_tb = [];      // mặt trình duyệt đang thấy / vừa mất (giữ 1 giây)
   let so_id_tb = 0;
@@ -628,22 +783,14 @@ function chay_man_hinh_chao() {
 
   async function nap_mediapipe() {
     try {
-      let mp = null, nguon = null;
-      for (const n of NGUON_MP) {
-        try { mp = await import(`${n.thu_vien}/vision_bundle.mjs`); nguon = n; break; }
-        catch (e) { console.warn('Không nạp được MediaPipe từ', n.thu_vien); }
-      }
-      if (!mp) throw new Error('không có MediaPipe');
-      const { FaceDetector, FilesetResolver } = mp;
-      const tep = await FilesetResolver.forVisionTasks(`${nguon.thu_vien}/wasm`);
-      console.log('MediaPipe lấy từ', nguon.thu_vien);
+      const { FaceDetector, tep, mo_hinh } = await nap_thu_vien_mp();
       while (!video.naturalWidth) await new Promise(r => setTimeout(r, 200));     // chờ có hình
       let tot = null, ms_tot = Infinity, ten_tot = '';
       // Thử card đồ họa (GPU) trước, rồi CPU; giữ cái nào nhanh hơn
       for (const delegate of ['GPU', 'CPU']) {
         try {
           const bt = await FaceDetector.createFromOptions(tep, {
-            baseOptions: { modelAssetPath: nguon.mo_hinh, delegate },
+            baseOptions: { modelAssetPath: mo_hinh, delegate },
             runningMode: 'VIDEO', minDetectionConfidence: 0.6,
           });
           const ms = do_toc_do(bt);
@@ -697,7 +844,7 @@ function chay_man_hinh_chao() {
   function vong_lap_bam() {
     requestAnimationFrame(vong_lap_bam);
     const bay_gio = performance.now();
-    if (!video.naturalWidth || bay_gio - lan_tim < 30) return;      // tối đa ~30 lần/giây
+    if (!video.naturalWidth || hinh_dung || bay_gio - lan_tim < 30) return;      // tối đa ~30 lần/giây
     lan_tim = bay_gio;
     let kq;
     try {
@@ -728,10 +875,13 @@ function chay_man_hinh_chao() {
     if (dang_hoi) return;
     dang_hoi = true;
     let ket_qua;
-    try { ket_qua = await goi_api('/api/nhan_dien'); dat_den(true); }
-    catch (e) { dat_den(false); return; }
+    try { ket_qua = await goi_api('/api/nhan_dien'); dat_den(!hinh_dung); }
+    catch (e) { dat_den(false); ket_qua = []; mat_tb = []; vua_mat_tb = []; }   // mất server: coi như không có ai
     finally { dang_hoi = false; }
+    if (hinh_dung) ket_qua = [];
     if (che_do_thong_so && !bo_tim) ve_goc_ngam(ket_qua);   // có MediaPipe thì vòng lặp bên dưới tự vẽ
+    cap_nhat_man_cho(ket_qua.length > 0 || mat_tb.length > 0);
+    an_the_cu(Date.now());                          // kiểm tra thẻ cần tắt ở MỌI lần hỏi (10 lần/giây)
     if (dem++ % 5) return;
     const bay_gio = Date.now();
 
@@ -746,28 +896,38 @@ function chay_man_hinh_chao() {
       }
     }
 
-    const so_la = ket_qua.filter(r => !r.ten && !r.dang_cho).length;
+    if (ket_qua.some(r => r.gia_mao)) {                  // nghi ảnh in / màn hình: không chào ai
+      if (cac_the.__gia__) giu_the('__gia__', bay_gio);
+      else { tao_the('__gia__', t('gia_tieu_de'), t('gia_dong'), 'gia'); ghi_nhat_ky(t('nk_gia'), 'gia'); }
+    }
+
+    const so_la = ket_qua.filter(r => !r.ten && !r.dang_cho && !r.gia_mao).length;
     if (so_la) {
       const dong2 = so_la > 1 ? t('la_n', { n: so_la }) : ((LOI_CHAO && LOI_CHAO.la_dong) || t('la_1'));
       if (cac_the.__la__) { giu_the('__la__', bay_gio); cac_the.__la__.el.querySelector('.ten').textContent = dong2; }
       else { tao_the('__la__', (LOI_CHAO && LOI_CHAO.la_tieu_de) || t('xin_chao'), dong2, 'la'); tk.la++; ghi_nhat_ky(t('nk_la'), 'la'); }
     }
 
-    for (const [khoa, t] of Object.entries(cac_the)) {
-      if (bay_gio - t.lan_cuoi > GIU_GIAY * 1000 && !t.el.classList.contains('mo')) {
-        t.el.classList.add('mo');
-        setTimeout(() => {
-          if (t.el.classList.contains('mo')) { t.el.remove(); delete cac_the[khoa]; }
-        }, 500);
-      }
-    }
-    hien_the_cho(Object.keys(cac_the).length === 0);
+    an_the_cu(bay_gio);
 
     document.getElementById('tk-luot').textContent = tk.luot;
     document.getElementById('tk-la').textContent = tk.la;
     document.getElementById('tk-nguoi').textContent = tk.nguoi.size;
     if (che_do_thong_so) cap_nhat_hud(ket_qua);
   }
+  // Người đã đi khỏi quá GIU_GIAY giây -> mờ dần rồi bỏ thẻ
+  function an_the_cu(bay_gio) {
+    for (const [khoa, th] of Object.entries(cac_the)) {
+      if (bay_gio - th.lan_cuoi > GIU_GIAY * 1000 && !th.el.classList.contains('mo')) {
+        th.el.classList.add('mo');
+        setTimeout(() => {
+          if (th.el.classList.contains('mo')) { th.el.remove(); delete cac_the[khoa]; hien_the_cho(Object.keys(cac_the).length === 0); }
+        }, 250);
+      }
+    }
+    hien_the_cho(Object.keys(cac_the).length === 0);
+  }
+
   hien_the_cho(true);
   setInterval(cap_nhat, 100);
 
@@ -818,7 +978,13 @@ function chay_trang_quan_ly() {
     });
     if (trang === 'add') ve_che_do_them();
     if (trang === 'overview') cap_nhat_tong_quan();
-    if (trang === 'person') ve_ho_so();
+    if (trang === 'person') {
+      ve_ho_so();
+      if (ma === 'chup' && tim_nguoi(id_ho_so)) {                 // vừa tạo người mới -> chụp tiếp các góc
+        history.replaceState(null, '', `#person/${id_ho_so}`);
+        mo_chup_huong_dan(tim_nguoi(id_ho_so), true);
+      }
+    }
     if (trang === 'activity') tai_nhat_ky();
     window.scrollTo(0, 0);
   }
@@ -991,6 +1157,39 @@ function chay_trang_quan_ly() {
     }
   }
 
+  // Hỏi lại khi khuôn mặt vừa chụp giống một người đã đăng ký. Trả về 'mo' | 'tao' | null (hủy)
+  function hoi_trung(trung) {
+    return new Promise((xong) => {
+      const n = tim_nguoi(trung.id) || { ho_ten: trung.ho_ten, anh: [], loai: trung.loai, ma_nv: trung.ma_nv };
+      const nen = document.createElement('div');
+      nen.className = 'phong-to';
+      nen.innerHTML = `<div class="hop-hoi" role="alertdialog" aria-modal="true">
+        <h2></h2><p class="mo-ta"></p>
+        <div class="hh-nguoi"><span class="hh-anh"></span><div><b></b><small></small><small class="hh-kc"></small></div></div>
+        <div class="hh-nut"><button class="nut" data-huy></button><button class="nut" data-tao></button><button class="nut nut-chinh" data-mo></button></div>
+      </div>`;
+      const q = (x) => nen.querySelector(x);
+      q('h2').textContent = t('trung_tieu_de');
+      q('.mo-ta').textContent = t('trung_mo');
+      q('.hh-anh').appendChild(anh_dai_dien(n, 52));
+      q('.hh-nguoi b').textContent = n.ho_ten;
+      q('.hh-nguoi small').textContent = dong_phu(n) || (n.loai === 'khach' ? t('mot_khach') : t('mot_nv'));
+      q('.hh-kc').textContent = t('trung_kc', { d: trung.khoang_cach.toFixed(2), n: '0.55' });
+      q('[data-huy]').textContent = t('trung_huy');
+      q('[data-tao]').textContent = t('trung_van_tao');
+      q('[data-mo]').textContent = t('trung_mo_ho_so', { ten: n.ho_ten });
+      const dong = (kq) => { nen.remove(); document.removeEventListener('keydown', phim); xong(kq); };
+      const phim = (e) => { if (e.key === 'Escape') dong(null); };
+      document.addEventListener('keydown', phim);
+      nen.onclick = (e) => { if (e.target === nen) dong(null); };
+      q('[data-huy]').onclick = () => dong(null);
+      q('[data-tao]').onclick = () => dong('tao');
+      q('[data-mo]').onclick = () => dong('mo');
+      document.body.appendChild(nen);
+      q('[data-mo]').focus();
+    });
+  }
+
   $('form-them').onsubmit = async (e) => {
     e.preventDefault();
     const info = lay_form(khung_them);
@@ -999,12 +1198,20 @@ function chay_trang_quan_ly() {
     $('nut-tao').disabled = true;
     if (!them_tu_la) hieu_ung_chup();
     try {
-      const r = await goi_api('/api/nguoi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(info) });
+      let r = await goi_api('/api/nguoi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(info) });
+      if (r.loi === 'trung_nguoi') {
+        const chon = await hoi_trung(r.trung);
+        if (chon === 'mo') { $('nut-tao').disabled = false; location.hash = `#person/${r.trung.id}`; return; }
+        if (chon !== 'tao') { $('nut-tao').disabled = false; return; }
+        if (!them_tu_la) hieu_ung_chup();
+        r = await goi_api('/api/nguoi', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                          body: JSON.stringify({ ...info, bo_qua_trung: true }) });
+      }
       thong_bao(r.thong_bao, !r.ok);
       if (r.ok) {
         ve_form(khung_them, false); dat_form(khung_them, { loai: info.loai });    // xóa trắng form
         await tai_danh_sach();
-        location.hash = `#person/${r.id}`;                                           // sang hồ sơ để chụp thêm ảnh
+        location.hash = them_tu_la ? `#person/${r.id}` : `#person/${r.id}/chup`;     // sang hồ sơ, chụp tiếp các góc
       }
     } catch (e) { thong_bao(t('mat_server'), true); }
     $('nut-tao').disabled = false;
@@ -1085,6 +1292,218 @@ function chay_trang_quan_ly() {
     nut.disabled = false;
   };
 
+  $('nut-chup-hd').onclick = () => { const n = tim_nguoi(id_ho_so); if (n) mo_chup_huong_dan(n, false); };
+
+  // =====================================================================
+  //  CHỤP CÓ HƯỚNG DẪN: 5 tư thế, tự chụp khi mặt đúng hướng và đứng yên
+  //  Trình duyệt (MediaPipe) xem hướng mặt; đúng thì gọi server chụp như nút "Chụp 1 ảnh".
+  // =====================================================================
+  const BUOC_HD = ['thang', 'ben_1', 'ben_2', 'len', 'xuong'];
+  const GIU_MS = 700;           // phải giữ đúng tư thế bao lâu thì chụp
+  const CHO_NUT_MS = 6000;      // sau bao lâu thì hiện nút "Chụp luôn" (phòng khi máy đoán sai hướng)
+  const ICON_HD = {
+    thang: '<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8.5"/>',
+    ben_1: '<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>', ben_2: '<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>',
+    len: '<path d="M12 20V4M7 9l5-5 5 5"/>', xuong: '<path d="M12 4v16M7 15l5 5 5-5"/>',
+  };
+  const icon_hd = (b) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_HD[b]}</svg>`;
+
+  // Tư thế đã đúng chưa? goc = hướng mặt lúc nhìn thẳng (để so ngẩng/cúi), ben = phía đã quay ở bước "một bên"
+  function dung_tu_the(b, h, goc, ben) {
+    const lech_doc = h.doc - goc;
+    if (b === 'thang') return Math.abs(h.ngang) < 0.12 && Math.abs(lech_doc) < 0.05;
+    if (b === 'ben_1') return Math.abs(h.ngang) > 0.28 && Math.abs(h.ngang) < 1.3;
+    if (b === 'ben_2') return Math.abs(h.ngang) > 0.28 && Math.abs(h.ngang) < 1.3 && Math.sign(h.ngang) !== ben;
+    if (b === 'len') return lech_doc < -0.06 && Math.abs(h.ngang) < 0.25;
+    if (b === 'xuong') return lech_doc > 0.06 && Math.abs(h.ngang) < 0.25;
+    return false;
+  }
+
+  async function mo_chup_huong_dan(n, da_co_thang) {
+    if (document.querySelector('.chup-hd')) return;
+    const anh_trang = document.querySelector('.trang[data-trang="person"] img[data-video]');
+    if (anh_trang) anh_trang.removeAttribute('src');               // tạm tắt video nhỏ, chỉ mở 1 luồng
+
+    const nen = document.createElement('div');
+    nen.className = 'chup-hd';
+    nen.innerHTML = `
+      <div class="chup-hop" role="dialog" aria-modal="true">
+        <header class="chup-dau">
+          <div><h2>${t('chup_hd')}</h2><p class="ngay"></p></div>
+          <button class="nut-tron" data-dong aria-label="${t('dong')}">${ICON_X}</button>
+        </header>
+        <div class="chup-than">
+          <div class="chup-video">
+            <img alt="">
+            <svg class="chup-khung" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <path class="chup-mo" fill-rule="evenodd" d="M0 0H400V300H0Z M118 150a82 110 0 1 0 164 0a82 110 0 1 0 -164 0Z"/>
+              <ellipse class="chup-vien" cx="200" cy="150" rx="82" ry="110"/>
+              <ellipse class="chup-giu" cx="200" cy="150" rx="82" ry="110" pathLength="100" transform="rotate(-90 200 150)"/>
+            </svg>
+            <div class="chop"></div>
+            <div class="chup-loi"><span class="chup-icon"></span><div><b></b><small></small></div></div>
+          </div>
+          <ol class="chup-buoc"></ol>
+        </div>
+        <footer class="chup-chan">
+          <span class="ngay chup-tien-do"></span>
+          <button class="nut" data-bo-qua></button>
+          <button class="nut" data-chup-luon hidden></button>
+          <button class="nut nut-chinh" data-xong></button>
+        </footer>
+      </div>`;
+    const q = (s) => nen.querySelector(s);
+    q('.chup-dau .ngay').textContent = n.ho_ten;
+    q('[data-bo-qua]').textContent = t('hd_bo_qua');
+    q('[data-chup-luon]').textContent = t('hd_chup_luon');
+    q('[data-xong]').textContent = t('hd_huy');
+    const img = q('.chup-video img'), vong = q('.chup-giu');
+    img.src = `${API}/video_feed`;
+
+    // Trạng thái từng bước: 'cho' | 'dang' | 'xong' (kèm mã ảnh)
+    const buoc = BUOC_HD.map(b => ({ b, tt: 'cho', ma: null }));
+    if (da_co_thang) { buoc[0].tt = 'xong'; buoc[0].da_co = true; }
+    let i = -1, bat_dau_buoc = 0, bat_dau_giu = 0, dang_chup = false, dong_lai = false;
+    let goc_doc = null, mau_goc = [], ben = 0, so_moi = 0;
+    let bo_tim = null, t_cuoi = 0;
+    const trung_vi = (m) => m.slice().sort((a, b) => a - b)[m.length >> 1];
+
+    const ul = q('.chup-buoc');
+    function ve_buoc() {
+      ul.innerHTML = '';
+      buoc.forEach((x, k) => {
+        const li = document.createElement('li');
+        li.className = x.tt;
+        li.innerHTML = `<span class="chup-o"></span><div><b></b><small></small></div>`;
+        const o = li.firstChild;
+        if (x.ma) { const a = document.createElement('img'); a.src = `${API}/api/anh/${x.ma}`; a.alt = ''; o.appendChild(a); }
+        else o.innerHTML = x.tt === 'xong' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>' : icon_hd(x.b);
+        li.querySelector('b').textContent = t('hdn_' + x.b);
+        li.querySelector('small').textContent = x.tt === 'xong' ? t(x.da_co ? 'hd_da_co' : 'hd_da_chup') : t(x.tt === 'dang' ? 'hd_dang' : 'hd_cho');
+        ul.appendChild(li);
+      });
+      const da = buoc.filter(x => x.tt === 'xong').length;
+      q('.chup-tien-do').textContent = t('hd_tien_do', { a: da, b: buoc.length });
+    }
+    function loi(chinh, phu = '', kieu = '') {
+      q('.chup-loi b').textContent = chinh;
+      q('.chup-loi small').textContent = phu;
+      q('.chup-loi').dataset.kieu = kieu;
+    }
+    function dat_giu(p) {
+      vong.style.strokeDashoffset = String(100 - 100 * p);
+      nen.classList.toggle('dung', p > 0);
+    }
+
+    function sang_buoc_tiep() {
+      i = buoc.findIndex(x => x.tt !== 'xong');
+      bat_dau_giu = 0; dat_giu(0);
+      q('[data-chup-luon]').hidden = !!bo_tim;
+      if (i < 0) {                                         // xong hết
+        q('.chup-icon').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+        loi(t('hd_xong'), t('hd_xong_phu', { n: so_moi, ten: n.ho_ten }), 'xong');
+        nen.classList.add('hoan-tat');
+        q('[data-chup-luon]').hidden = q('[data-bo-qua]').hidden = true;
+        q('[data-xong]').textContent = t('hd_hoan_tat');
+        ve_buoc(); return;
+      }
+      buoc[i].tt = 'dang'; bat_dau_buoc = performance.now();
+      q('.chup-icon').innerHTML = icon_hd(buoc[i].b);
+      loi(t('hd_' + buoc[i].b), bo_tim ? '' : t('hd_khong_mp'));
+      ve_buoc();
+    }
+
+    async function chup() {
+      if (dang_chup || i < 0) return;
+      dang_chup = true;
+      const b = buoc[i];
+      loi(t('hd_' + b.b), t('hd_dang_chup'));
+      const chop = q('.chop'); chop.classList.remove('no'); void chop.offsetWidth; chop.classList.add('no');
+      try {
+        const r = await goi_api(`/api/nguoi/${n.id}/anh`, { method: 'POST' });
+        if (dong_lai) return;
+        if (r.ok) { b.tt = 'xong'; b.ma = r.ma; so_moi++; sang_buoc_tiep(); }
+        else { loi(t('hd_' + b.b), r.thong_bao || t('hd_loi'), 'loi'); await new Promise(r => setTimeout(r, 1200)); }
+      } catch (e) { loi(t('hd_' + b.b), t('mat_server'), 'loi'); await new Promise(r => setTimeout(r, 1500)); }
+      bat_dau_giu = 0; dat_giu(0);
+      dang_chup = false;
+    }
+
+    function vong_lap() {
+      if (dong_lai) return;
+      requestAnimationFrame(vong_lap);
+      if (!bo_tim || i < 0 || dang_chup || !img.naturalWidth) return;
+      const bay_gio = performance.now();
+      if (bay_gio - bat_dau_buoc > CHO_NUT_MS) q('[data-chup-luon]').hidden = false;
+      t_cuoi = Math.max(t_cuoi + 1, bay_gio);
+      let kq;
+      try { kq = bo_tim.detectForVideo(img, t_cuoi).detections; } catch (e) { return; }
+      const b = buoc[i].b;
+      let ok = false;
+      if (!kq.length) loi(t('hd_' + b), t('hd_khong_mat'), 'canh');
+      else if (kq.length > 1) loi(t('hd_' + b), t('hd_nhieu_mat'), 'canh');
+      else if (kq[0].boundingBox.width / img.naturalWidth < 0.14) loi(t('hd_' + b), t('hd_gan_hon'), 'canh');
+      else {
+        const h = huong_mat(kq[0]);
+        if (h) {
+          // Lấy "dáng nhìn thẳng" của chính người này để so khi ngẩng / cúi
+          if (Math.abs(h.ngang) < 0.1 && (b === 'thang' || goc_doc === null)) {
+            mau_goc.push(h.doc); if (mau_goc.length > 15) mau_goc.shift();
+            if (goc_doc === null && mau_goc.length >= 8 && b !== 'thang') goc_doc = trung_vi(mau_goc);
+          }
+          const goc = b === 'thang' ? (mau_goc.length ? trung_vi(mau_goc) : h.doc) : (goc_doc ?? h.doc + 1);
+          ok = dung_tu_the(b, h, goc, ben);
+          if (ok && b === 'ben_1') ben = Math.sign(h.ngang);
+          if (ok && b === 'thang') goc_doc = goc;
+        }
+        loi(t('hd_' + b), ok ? t('hd_giu') : '', ok ? 'tot' : '');
+      }
+      if (!ok) { bat_dau_giu = 0; dat_giu(0); return; }
+      if (!bat_dau_giu) bat_dau_giu = bay_gio;
+      const p = Math.min(1, (bay_gio - bat_dau_giu) / GIU_MS);
+      dat_giu(p);
+      if (p >= 1) chup();
+    }
+
+    function dong() {
+      if (dong_lai) return;
+      dong_lai = true;
+      try { if (bo_tim) bo_tim.close(); } catch (e) {}
+      img.removeAttribute('src');
+      nen.remove(); document.removeEventListener('keydown', phim);
+      if (anh_trang && trang_hien === 'person') anh_trang.src = `${API}/video_feed?khung=1`;
+      if (so_moi) tai_danh_sach().then(() => { if (trang_hien === 'person') ve_ho_so(); });
+    }
+    const phim = (e) => { if (e.key === 'Escape') dong(); };
+    document.addEventListener('keydown', phim);
+    q('[data-dong]').onclick = dong;
+    q('[data-xong]').onclick = dong;
+    q('[data-chup-luon]').onclick = () => { if (!dang_chup && i >= 0) { if (buoc[i].b === 'ben_1' && !ben) ben = 1; chup(); } };
+    q('[data-bo-qua]').onclick = () => {
+      if (dang_chup || i < 0) return;
+      if (buoc[i].b === 'ben_1') { const k = buoc.find(x => x.b === 'ben_2' && x.tt !== 'xong'); if (k) k.b = 'ben_1'; }
+      buoc.splice(i, 1);                                               // bỏ hẳn tư thế này
+      sang_buoc_tiep();
+    };
+
+    document.body.appendChild(nen);
+    loi(t('chup_hd'), t('hd_nap'));
+    ve_buoc();
+    try {
+      const { FaceDetector, tep, mo_hinh } = await nap_thu_vien_mp();
+      for (const delegate of ['GPU', 'CPU']) {
+        try {
+          bo_tim = await FaceDetector.createFromOptions(tep, {
+            baseOptions: { modelAssetPath: mo_hinh, delegate }, runningMode: 'VIDEO', minDetectionConfidence: 0.5 });
+          break;
+        } catch (e) { console.warn(`MediaPipe ${delegate} không chạy được:`, e); }
+      }
+    } catch (e) { console.warn('Không có MediaPipe -> chụp bằng tay', e); }
+    if (dong_lai) { try { if (bo_tim) bo_tim.close(); } catch (e) {} return; }
+    sang_buoc_tiep();
+    requestAnimationFrame(vong_lap);
+  }
+
   $('nut-xoa-nguoi').onclick = async () => {
     const n = tim_nguoi(id_ho_so);
     if (!n || !confirm(t('hoi_xoa_nguoi', { ten: n.ho_ten }))) return;
@@ -1138,13 +1557,13 @@ function chay_trang_quan_ly() {
   //  1 DÒNG SỰ KIỆN (dùng ở Overview và trang Nhật ký)
   // =====================================================================
   const hom_nay_iso = () => new Date().toLocaleDateString('sv-SE');          // dạng 2026-11-04
-  function loai_su_kien(r) { return r.loai === 'la' ? 'la' : r.loai_nguoi; }
+  function loai_su_kien(r) { return r.loai === 'la' || r.loai === 'gia' ? r.loai : r.loai_nguoi; }
 
   function chip_loai(r) {
     const loai = loai_su_kien(r);
     const el = document.createElement('span');
-    el.className = `chip ${loai === 'la' ? 'la' : loai === 'khach' ? 'khach' : 'nv'}`;
-    el.textContent = loai === 'la' ? t('tk_la') : loai === 'khach' ? t('mot_khach') : t('mot_nv');
+    el.className = `chip ${loai === 'la' || loai === 'gia' ? loai : loai === 'khach' ? 'khach' : 'nv'}`;
+    el.textContent = loai === 'la' ? t('tk_la') : loai === 'gia' ? t('chip_gia') : loai === 'khach' ? t('mot_khach') : t('mot_nv');
     return el;
   }
 
@@ -1154,15 +1573,16 @@ function chay_trang_quan_ly() {
     o.className = 'o-nguoi-sk';
     if (o.tagName === 'A') o.href = `#person/${r.nguoi_id}`;
     let anh;
-    if (r.loai === 'la' && r.ma_anh) {
+    const gia = r.loai === 'gia';
+    if ((r.loai === 'la' || gia) && r.ma_anh) {
       anh = document.createElement('img');
-      anh.className = 'anh-la'; anh.alt = t('anh_la_alt'); anh.src = `${API}/api/anh_la/${r.ma_anh}`;
+      anh.className = 'anh-la' + (gia ? ' gia' : ''); anh.alt = t('anh_la_alt'); anh.src = `${API}/api/anh_la/${r.ma_anh}`;
       anh.title = t('phong_to');
       gio_anh_la[r.ma_anh] = r.thoi_gian.replace('T', ' ').slice(0, 16);
       anh.onclick = (e) => {
         e.preventDefault();
-        hop_anh(anh.src, `${t('nk_la_ten')} · ${gio_anh_la[r.ma_anh]}`, () => xoa_anh_la(r.ma_anh),
-                r.nguoi_id ? null : () => { location.hash = `#add/la/${r.ma_anh}`; });
+        hop_anh(anh.src, `${t(gia ? 'nk_gia_ten' : 'nk_la_ten')} · ${gio_anh_la[r.ma_anh]}`, () => xoa_anh_la(r.ma_anh),
+                r.nguoi_id || gia ? null : () => { location.hash = `#add/la/${r.ma_anh}`; });
       };
     } else if (r.anh_dai_dien) {
       anh = document.createElement('img');
@@ -1172,8 +1592,9 @@ function chay_trang_quan_ly() {
     const chu = document.createElement('span');
     chu.className = 'giua';
     chu.innerHTML = '<span class="ten"></span><span class="phu"></span>';
-    chu.children[0].textContent = r.loai === 'la' ? t('nk_la_ten') : r.ho_ten + (r.con_ho_so ? '' : t('da_xoa'));
-    chu.children[1].textContent = r.loai === 'la' ? (r.nguoi_id ? t('da_dang_ky_thanh', { ten: r.ho_ten }) : '')
+    chu.children[0].textContent = r.loai === 'la' ? t('nk_la_ten') : gia ? t('nk_gia_ten') : r.ho_ten + (r.con_ho_so ? '' : t('da_xoa'));
+    chu.children[1].textContent = gia ? (r.ho_ten ? t('giong_ai', { ten: r.ho_ten }) : '')
+      : r.loai === 'la' ? (r.nguoi_id ? t('da_dang_ky_thanh', { ten: r.ho_ten }) : '')
       : (r.loai_nguoi === 'khach' ? r.don_vi : [r.ma_nv, r.phong_ban].filter(Boolean).join(' · ')) || '';
     o.appendChild(chu);
     return o;
@@ -1218,7 +1639,9 @@ function chay_trang_quan_ly() {
     dat('tq-chua-den-so', tq.chua_den.length ? t('chua_den_n', { n: tq.chua_den.length }) : t('moi_nguoi_da_den'));
     dat('tq-khach', tq.so_khach); dat('tq-luot', t('luot_n', { n: tq.so_luot }));
     const la_cuoi = sk.find(r => r.loai === 'la');
-    dat('tq-la', tq.so_la); dat('tq-la-cuoi', la_cuoi ? t('la_cuoi', { g: gio_ngan(la_cuoi) }) : t('khong_co'));
+    dat('tq-la', tq.so_la);
+    dat('tq-la-cuoi', tq.so_gia ? t('gia_hom_nay', { n: tq.so_gia }) : la_cuoi ? t('la_cuoi', { g: gio_ngan(la_cuoi) }) : t('khong_co'));
+    $('tq-la-cuoi').classList.toggle('do', !!tq.so_gia);
     dat('tq-camera', tt.camera_chay ? t('song') : t('tat')); dat('tq-detector', tt.detector);
     $('tq-camera').parentElement.classList.toggle('tot', tt.camera_chay);
     $('tq-camera').parentElement.classList.toggle('xau', !tt.camera_chay);
@@ -1388,7 +1811,86 @@ function chay_trang_quan_ly() {
     const chon = $('cd-giu-anh');
     chon.innerHTML = cd.cac_lua_chon.map(n => `<option value="${n}">${n === 0 ? t('giu_0') : n === 1 ? t('giu_1') : t('giu_n', { n })}</option>`).join('');
     chon.value = cd.giu_anh_la_ngay;
+    $('cd-chong-gia').checked = cd.chong_gia_mao !== false;
+    form_ct.cong_ty.value = cd.cong_ty || '';
+    form_ct.man_cho.checked = cd.man_cho !== false;
+    logo_moi = undefined;
+    ve_logo(cd.logo ? `${API}/api/logo?v=${cd.logo}` : null);
   }
+  // ---- Công ty + màn hình chờ ----
+  const form_ct = $('form-cong-ty');
+  let logo_moi;                       // undefined = không đổi, '' = xóa, 'data:...' = logo mới
+  function ve_logo(src) {
+    const o = $('ct-logo-xem'); o.innerHTML = '';
+    if (src) { const img = document.createElement('img'); img.src = src; img.alt = ''; o.appendChild(img); }
+    else { const s = document.createElement('span'); s.textContent = t('ct_khong_logo'); o.appendChild(s); }
+    $('ct-xoa-logo').hidden = !src;
+    $('ct-chon-logo').textContent = src ? t('ct_doi_logo') : t('ct_chon_logo');
+  }
+  // Thu nhỏ ảnh còn tối đa 400 điểm ảnh mỗi chiều trước khi gửi (logo không cần to hơn)
+  function thu_nho_logo(file) {
+    return new Promise((xong, loi) => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 400 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(img.src);
+        let url = c.toDataURL('image/png');
+        if (url.length > 400000) url = c.toDataURL('image/webp', 0.9);
+        xong(url);
+      };
+      img.onerror = () => loi(new Error('anh'));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+  $('ct-chon-logo').onclick = () => $('ct-file').click();
+  $('ct-file').onchange = async (e) => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    try { logo_moi = await thu_nho_logo(f); ve_logo(logo_moi); }
+    catch (err) { thong_bao(t('ct_sai_anh'), true); }
+  };
+  $('ct-xoa-logo').onclick = () => { logo_moi = ''; ve_logo(null); };
+  form_ct.onsubmit = async (e) => {
+    e.preventDefault();
+    const goi = { cong_ty: form_ct.cong_ty.value, man_cho: form_ct.man_cho.checked };
+    if (logo_moi !== undefined) goi.logo = logo_moi;
+    const nut = form_ct.querySelector('[type="submit"]'); nut.disabled = true;
+    try {
+      const r = await goi_api('/api/cai_dat', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(goi) });
+      thong_bao(r.thong_bao, !r.ok);
+      if (r.ok) logo_moi = undefined;
+    } catch (err) { thong_bao(t('mat_server'), true); }
+    nut.disabled = false;
+  };
+
+  // ---- Sao lưu / khôi phục ----
+  $('sl-tai').href = `${API}/api/sao_luu`;
+  $('sl-tai').onclick = () => thong_bao(t('sl_dang_tao'));
+  $('sl-chon').onclick = () => $('sl-file').click();
+  $('sl-file').onchange = async (e) => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f || !confirm(t('sl_hoi', { f: f.name }))) return;
+    const nut = $('sl-chon'); nut.disabled = true; nut.textContent = t('sl_dang_tai');
+    try {
+      const du_lieu = new FormData(); du_lieu.append('file', f);
+      const r = await goi_api('/api/khoi_phuc', { method: 'POST', body: du_lieu });
+      thong_bao(r.thong_bao, !r.ok);
+      if (r.ok) setTimeout(() => location.reload(), 1500);          // tải lại để lấy ngôn ngữ, cài đặt mới
+    } catch (err) { thong_bao(t('mat_server'), true); }
+    nut.disabled = false; nut.textContent = t('sl_khoi_phuc');
+  };
+
+  $('cd-chong-gia').onchange = async (e) => {
+    try {
+      const r = await goi_api('/api/cai_dat', { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                                               body: JSON.stringify({ chong_gia_mao: e.target.checked }) });
+      thong_bao(r.thong_bao, !r.ok);
+    } catch (err) { thong_bao(t('mat_server'), true); }
+  };
+
   $('cd-giu-anh').onchange = async (e) => {
     const r = await goi_api('/api/cai_dat', { method: 'PUT', headers: { 'Content-Type': 'application/json' },
                                              body: JSON.stringify({ giu_anh_la_ngay: Number(e.target.value) }) });

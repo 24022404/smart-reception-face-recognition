@@ -11,14 +11,20 @@ Phần mềm đặt ở cửa ra vào văn phòng: camera nhìn thấy ai thì m
 **Màn hình chào** (`index.html`, để ở cửa)
 - Khung bám theo khuôn mặt, chào "Chào buổi sáng, Anh Minh" kèm phòng ban, hoặc "Khách · đơn vị".
 - Nhân viên đã nghỉ việc hoặc khách đã hết hạn thì không chào, được coi như người lạ.
+- **Chống giả mạo:** giơ ảnh in hoặc màn hình điện thoại lên camera thì không chào, ghi nhật ký "nghi giả mạo" kèm ảnh chụp.
+- Không có ai trước camera 10 giây thì chuyển sang **màn hình chờ** (đồng hồ lớn, tên và logo công ty). Có nút toàn màn hình.
 - Nút **Show stats** hiện thông số: thời gian xử lý, chất lượng mặt, bản đồ khuôn mặt, khoảng cách tới ngưỡng.
 
 **Trang quản lý** (`admin.html`, phải đăng nhập)
 - Tổng quan hôm nay: ai đã đến hoặc chưa đến, số khách, số người lạ, biểu đồ lượt theo giờ.
 - Danh bạ nhân viên và khách: thêm người, xem hồ sơ, xem, thêm hoặc xóa từng ảnh khuôn mặt.
+- **Chụp có hướng dẫn:** tự chụp 5 góc mặt (thẳng, hai bên, ngẩng, cúi) khi mặt đúng tư thế.
+- Ảnh mờ, quá tối, quá chói hoặc mặt quá nhỏ thì không lưu. Mặt đã giống một người có sẵn thì hỏi lại trước khi tạo
+  người mới. Ảnh của người khác không thể thêm nhầm vào hồ sơ của một người.
 - Nhật ký ra vào: lọc theo ngày hoặc loại người, tải về file CSV mở bằng Excel.
 - Ảnh người lạ: xem, xóa, hoặc đăng ký thành người mới từ chính ảnh đó.
-- Cài đặt: giao diện sáng/tối, tiếng Anh/tiếng Việt, số ngày giữ ảnh người lạ, lời chào, đổi mật khẩu.
+- **Sao lưu / khôi phục:** tải toàn bộ dữ liệu về 1 file .zip, nạp lại được trên máy khác.
+- Cài đặt: giao diện sáng/tối, tiếng Anh/tiếng Việt, tên và logo công ty, màn hình chờ, chống giả mạo, số ngày giữ ảnh người lạ, lời chào, đổi mật khẩu.
 
 ## Cách hoạt động
 
@@ -26,14 +32,18 @@ Phần mềm đặt ở cửa ra vào văn phòng: camera nhìn thấy ai thì m
 Camera ──► server (app.py) ──► video ──► trình duyệt
                                          │  MediaPipe tìm VỊ TRÍ mặt khoảng 30 lần/giây, vẽ khung mượt
                 ◄── vị trí các mặt ──────┘  (gửi lên 5 lần/giây)
-  server cắt vùng mặt ─► RetinaFace căn chỉnh ─► ArcFace tạo vector 512 số
-  ─► so khoảng cách với vector đã đăng ký ─► nhỏ hơn ngưỡng 0.55 thì là người đó
+  server: MiniFASNet chấm "mặt thật hay ảnh giả" (~25 ms) ─► YuNet tìm và căn chỉnh mặt trong vùng cắt (~15 ms)
+  ─► ArcFace tạo vector 512 số (~80 ms) ─► so với mọi vector đã đăng ký (~5 ms cho 5.000 người × 5 ảnh)
+  ─► nhỏ hơn ngưỡng 0.55 thì là người đó
 ```
 
 - **Model:** ArcFace (thư viện `deepface`). Không tự huấn luyện, chỉ dùng model có sẵn.
 - **Ngưỡng 0.55** (khoảng cách cosin): chọn bằng thực nghiệm trên LFW trong notebook `02_test_nhan_dien`.
 - Mỗi người đăng ký **nhiều ảnh**. Vector chỉ được tính **một lần** lúc đăng ký rồi lưu lại.
 - Nếu trình duyệt không chạy được MediaPipe, server tự tìm mặt (YuNet, rồi Haar, rồi RetinaFace).
+- Lúc **đăng ký** vẫn dùng RetinaFace (chậm hơn nhưng chính xác hơn, chỉ chạy 1 lần). Lúc **nhận diện liên tục** dùng YuNet:
+  tổng thời gian 1 lần nhận diện giảm từ ~2 giây xuống ~0,15 giây. Trên cùng một ảnh, vector tạo từ hai cách
+  chỉ lệch nhau khoảng 0,05–0,06 (rất nhỏ so với ngưỡng 0,55), nên ảnh đã đăng ký vẫn dùng được.
 
 ## Cài đặt (Windows)
 
@@ -54,11 +64,13 @@ cd PhanLamViec
 python app.py
 ```
 
+Server chạy bằng `waitress` (ổn định khi chạy cả ngày); nếu chưa cài thì tự dùng server thử nghiệm của Flask.
+
 Mở trình duyệt:
 - Màn hình chào: http://localhost:5000
 - Trang quản lý: http://localhost:5000/admin.html. Lần đầu chạy, trang này yêu cầu **đặt mật khẩu**.
 
-Lần chạy đầu tiên cần mạng để tải model ArcFace và RetinaFace (khoảng vài trăm MB, `deepface` tự lưu vào
+Lần chạy đầu tiên cần mạng để tải model ArcFace, RetinaFace và MiniFASNet (khoảng vài trăm MB, `deepface` tự lưu vào
 `C:\Users\<tên>\.deepface`). Từ lần sau **không cần mạng**: MediaPipe và phông chữ đã có sẵn trong thư mục `thu_vien/`.
 
 ## Cách dùng nhanh
@@ -73,7 +85,8 @@ Lần chạy đầu tiên cần mạng để tải model ArcFace và RetinaFace 
 ```
 PhanLamViec/
 ├── app.py              server Flask: camera, các luồng nhận diện, API, đăng nhập
-├── face_core.py        tìm mặt, tạo vector, danh bạ (SQLite), nhật ký, ảnh người lạ
+├── face_core.py        tìm mặt, tạo vector, danh bạ (SQLite), nhật ký, ảnh người lạ, chống giả mạo
+├── sao_luu.py          tạo / đọc file sao lưu .zip
 ├── requirements.txt
 ├── frontend/           index.html (màn chào), admin.html, login.html, style.css, script.js
 ├── thu_vien/           MediaPipe + model tìm mặt + phông Inter (để chạy khi không có mạng)
@@ -83,6 +96,7 @@ PhanLamViec/
 ├── cai_dat.json        mật khẩu (đã mã hóa), ngôn ngữ, lời chào, số ngày giữ ảnh
 ├── anh_dang_ky/        ảnh khuôn mặt đã đăng ký
 ├── anh_nguoi_la/       ảnh chụp người lạ (tự xóa sau số ngày đã cài)
+├── sao_luu/            bản tự lưu trước mỗi lần khôi phục
 └── face_detection_yunet_2023mar.onnx   model YuNet (tự tải khi cần)
 ```
 
@@ -94,7 +108,8 @@ số 91/2025/QH15 (hiệu lực từ 01/01/2026). Hệ thống được thiết 
 - Chỉ thu **thông tin tối thiểu**: tên, danh xưng, mã nhân viên, phòng ban hoặc đơn vị. Không có địa chỉ,
   số điện thoại hay số căn cước.
 - Ảnh người lạ **tự xóa** sau 0/1/7/30/90 ngày (mặc định 7).
-- Trang quản lý có mật khẩu. Mọi dữ liệu nằm trên máy, không gửi lên mạng.
+- Trang quản lý có mật khẩu; nhập sai 5 lần trong 10 phút thì máy đó bị khóa đăng nhập 5 phút.
+  Mọi dữ liệu nằm trên máy, không gửi lên mạng.
 - `.gitignore` đã loại toàn bộ ảnh, cơ sở dữ liệu và mật khẩu, nên **không đưa ảnh mặt lên GitHub**.
 
 ## Biến môi trường (không bắt buộc)
@@ -129,7 +144,8 @@ số 91/2025/QH15 (hiệu lực từ 01/01/2026). Hệ thống được thiết 
 ## Hạn chế
 
 - Ảnh webcam thật chỉ có 2 người. LFW và CPLFW là ảnh người nổi tiếng, khác điều kiện ánh sáng của webcam.
-- Không chống giả mạo: có thể lừa bằng ảnh in hoặc màn hình điện thoại.
+- Chống giả mạo dùng model MiniFASNet có sẵn: thường chặn được ảnh in và màn hình điện thoại, nhưng không chống được mặt nạ 3D
+  hay video chất lượng cao. Phòng quá tối có thể khiến mặt thật bị từ chối (tắt được trong Cài đặt).
 - Một máy chủ cho một camera. Chưa đóng gói Docker.
 
 ## Giấy phép thư viện bên thứ ba
@@ -137,3 +153,4 @@ số 91/2025/QH15 (hiệu lực từ 01/01/2026). Hệ thống được thiết 
 - MediaPipe Tasks Vision và model BlazeFace (Google): Apache-2.0
 - Phông chữ Inter (Rasmus Andersson): SIL Open Font License 1.1 (`thu_vien/fonts/LICENSE-Inter.txt`)
 - deepface (Sefik Ilkin Serengil): MIT
+- Model chống giả mạo MiniFASNet (Minivision, Silent-Face-Anti-Spoofing): Apache-2.0

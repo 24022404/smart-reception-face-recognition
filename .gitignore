@@ -24,3 +24,5 @@ face_detection_yunet_2023mar.onnx
 *.log
 .vscode/
 Thumbs.db
+# Backups (contain face photos)
+sao_luu/

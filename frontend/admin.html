@@ -127,13 +127,13 @@
           <ol class="cac-buoc">
             <li><b data-i18n="b1b">Stand alone</b><span data-i18n="b1"> in front of the camera, about one metre away.</span></li>
             <li><b data-i18n="b2b">Fill in the profile</b><span data-i18n="b2"> and tick the consent box.</span></li>
-            <li><b data-i18n="b3b">Press Create</b><span data-i18n="b3"> to save and take the first photo.</span></li>
+            <li><b data-i18n="b3b">Press Create</b><span data-i18n="b3"> — the first photo is taken, then a short guide captures 4 more angles.</span></li>
           </ol>
         </div>
         <form class="them-form" id="form-them" autocomplete="off">
           <div class="o-form" id="o-form-them"></div>
           <button class="nut nut-chinh nut-rong" id="nut-tao" type="submit" data-i18n="tao_va_chup">Create &amp; capture first photo</button>
-          <p class="mo-ta nho" data-i18n="them_buoc">Then add 2–4 more photos from the profile page.</p>
+          <p class="mo-ta nho" data-i18n="them_buoc">Next: a short guide takes 4 more angles (about 15 seconds).</p>
         </form>
       </div>
     </section>
@@ -165,7 +165,11 @@
         <div class="khoi cot-phai">
           <div class="dau-khoi"><h2 data-i18n="ho_so_anh">Face photos</h2><span class="ngay" id="hs-so-anh"></span></div>
           <div class="man-chup"><img data-video alt=""><div class="chop"></div></div>
-          <button class="nut nut-chinh nut-rong" id="nut-them-anh" data-i18n="them_anh">+ Add photo</button>
+          <button class="nut nut-chinh nut-rong nut-chup-hd" id="nut-chup-hd">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.5"/></svg>
+            <span data-i18n="chup_hd">Guided capture</span></button>
+          <p class="mo-ta nho chup-hd-mo" data-i18n="chup_hd_mo">Takes 5 angles automatically — about 15 seconds.</p>
+          <button class="nut nut-rong" id="nut-them-anh" data-i18n="them_anh">+ Add 1 photo</button>
           <div class="luoi-anh-lon" id="hs-anh"></div>
         </div>
       </div>
@@ -188,6 +192,7 @@
           <button data-loc="nhan_vien" data-i18n="loai_nv">Employees</button>
           <button data-loc="khach" data-i18n="loai_khach">Guests</button>
           <button data-loc="la" data-i18n="tk_la">Unknown</button>
+          <button data-loc="gia" data-i18n="loc_gia">Spoof</button>
         </div>
         <input class="o-tim" id="nk-tim" type="search" data-i18n-ph="tim_ph" placeholder="Search by name" aria-label="Search">
       </div>
@@ -235,7 +240,38 @@
             <select class="o-chu" id="cd-giu-anh"></select>
           </label>
         </div>
+        <div class="cd-dong">
+          <div class="cd-chu"><h2 data-i18n="cd_chong_gia">Anti-spoofing</h2>
+            <p class="mo-ta nho" data-i18n="cd_chong_gia_mo">Do not greet anyone holding up a printed photo or a phone screen.</p></div>
+          <label class="cong-tac"><input type="checkbox" id="cd-chong-gia"><span class="cong-tac-nen"></span>
+            <span data-i18n="cd_chong_gia_nhan">Block photos and screens</span></label>
+        </div>
       </div>
+      <!-- Công ty + màn hình chờ -->
+      <form class="khoi cai-dat" id="form-cong-ty" autocomplete="off">
+        <div class="cd-dong">
+          <div class="cd-chu"><h2 data-i18n="cd_cong_ty">Company &amp; idle screen</h2>
+            <p class="mo-ta nho" data-i18n="cd_cong_ty_mo">Shown on the greeting screen when nobody is in front of the camera.</p></div>
+        </div>
+        <div class="cd-cong-ty">
+          <div class="ct-logo">
+            <div class="ct-logo-xem" id="ct-logo-xem"></div>
+            <div class="ct-logo-nut">
+              <div class="hang-nut trai">
+                <button class="nut" type="button" id="ct-chon-logo" data-i18n="ct_chon_logo">Upload logo</button>
+                <button class="nut" type="button" id="ct-xoa-logo" data-i18n="ct_xoa_logo">Remove</button>
+              </div>
+              <p class="mo-ta nho" data-i18n="ct_logo_mo">PNG, JPG or WebP. Large images are shrunk automatically.</p>
+            </div>
+            <input type="file" id="ct-file" accept="image/png,image/jpeg,image/webp" hidden>
+          </div>
+          <label class="o-truong"><span class="nhan-o" data-i18n="ct_ten">Company name</span>
+            <input class="o-chu" name="cong_ty" maxlength="60" data-i18n-ph="ct_ten_ph" placeholder="e.g. ABC Company"></label>
+          <label class="o-dong-y"><input type="checkbox" name="man_cho"><span data-i18n="ct_man_cho">Show the idle screen (large clock and company name) after 10 seconds with nobody in view</span></label>
+          <div class="hang-nut"><button class="nut nut-chinh" type="submit" data-i18n="luu">Save changes</button></div>
+        </div>
+      </form>
+
       <!-- Màn hình chào: lời chào riêng + xem trước -->
       <form class="khoi cai-dat" id="form-loi-chao" autocomplete="off">
         <div class="cd-dong">
@@ -258,6 +294,19 @@
           </div>
         </div>
       </form>
+
+      <!-- Sao lưu / khôi phục -->
+      <div class="khoi cai-dat">
+        <div class="cd-dong">
+          <div class="cd-chu"><h2 data-i18n="cd_sao_luu">Backup &amp; restore</h2>
+            <p class="mo-ta nho" data-i18n="cd_sao_luu_mo">One .zip file with everyone’s profile, face photos, the activity log and these settings. It contains face photos: keep it somewhere safe.</p></div>
+          <div class="hang-nut trai">
+            <a class="nut" id="sl-tai" href="/api/sao_luu" data-i18n="sl_tai">Download backup</a>
+            <button class="nut" type="button" id="sl-chon" data-i18n="sl_khoi_phuc">Restore from file…</button>
+            <input type="file" id="sl-file" accept=".zip,application/zip" hidden>
+          </div>
+        </div>
+      </div>
 
       <!-- Bảo mật: đổi mật khẩu -->
       <div class="khoi cai-dat">

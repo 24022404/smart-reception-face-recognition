@@ -20,11 +20,55 @@ NGUONG   = 0.55
 DIEM_MOC = ['left_eye', 'right_eye', 'nose', 'mouth_left', 'mouth_right']   # 5 điểm mốc retinaface trả về
 
 
-def tach_mat(img):
+DETECTOR_NHANH = 'yunet'    # dùng khi nhận diện liên tục: ~15 ms thay vì ~1–2 giây của retinaface
+_nhanh_ok = None            # None = chưa thử, False = YuNet của deepface không chạy được -> dùng retinaface
+
+
+def _chuan_bi_yunet():
+    """Đưa YuNet của dự án (file đã có sẵn, nạp bằng cách đọc byte nên không vướng đường dẫn tiếng Việt)
+    vào deepface, thay cho bản deepface tự tải. Sau đó DeepFace.extract_faces(detector_backend='yunet')
+    vẫn căn chỉnh mặt y như cũ, chỉ là dùng bộ tìm mặt này. Dùng 1 bản YuNet riêng, không chung với luồng bám mặt."""
+    os.environ.setdefault('yunet_score_threshold', '0.7')        # mặc định 0.9 hơi khắt khe với mặt hơi nghiêng
+    if _yunet is None:
+        _nap_yunet()                                            # đảm bảo đã có file YuNet trong dự án
+    if not os.path.exists(FILE_YUNET):
+        return                                                  # không có file -> để deepface tự tải như bình thường
+    from deepface.modules import modeling
+    from deepface.models.face_detection.YuNet import YuNetClient
+    ban = YuNetClient.__new__(YuNetClient)                      # tạo mà không chạy __init__ (không tải file)
+    ban.model = cv2.FaceDetectorYN.create('onnx', np.fromfile(FILE_YUNET, dtype=np.uint8), np.array([], np.uint8), (0, 0))
+    if 'cached_models' not in vars(modeling):
+        modeling.build_model(task='face_detector', model_name='opencv')     # để deepface tạo sẵn kho model
+    modeling.cached_models['face_detector']['yunet'] = ban
+
+
+def tach_mat(img, nhanh=False):
     """Tìm mọi khuôn mặt trong ảnh (ảnh BGR của OpenCV hoặc đường dẫn).
+    nhanh=True: dùng YuNet (cho nhận diện liên tục); mặc định dùng retinaface (chính xác hơn, cho lúc đăng ký).
     Trả về danh sách: [{'face': ảnh mặt BGR, 'box': (x, y, w, h), 'diem': [[x, y], ...]}, ...]"""
-    res = DeepFace.extract_faces(img, detector_backend=DETECTOR, enforce_detection=False,
-                                 color_face='bgr', normalize_face=False)
+    global _nhanh_ok
+    detector = DETECTOR
+    if nhanh and _nhanh_ok is not False:
+        if _nhanh_ok is None:
+            with _khoa_nap:
+                if _nhanh_ok is None:
+                    try:
+                        _chuan_bi_yunet()
+                    except Exception as e:
+                        print('Không đưa được YuNet của dự án vào deepface -> để deepface tự tải.', e)
+        detector = DETECTOR_NHANH
+    try:
+        res = DeepFace.extract_faces(img, detector_backend=detector, enforce_detection=False,
+                                     color_face='bgr', normalize_face=False)
+        if detector == DETECTOR_NHANH and _nhanh_ok is None:
+            _nhanh_ok = True
+            print('Nhận diện: tìm mặt bằng YuNet (nhanh)')
+    except Exception as e:
+        if detector != DETECTOR_NHANH:
+            raise
+        print('Nhận diện: YuNet không chạy được -> dùng retinaface.', e)
+        _nhanh_ok = False
+        return tach_mat(img)
     mats = []
     for r in res:
         if r['confidence'] > 0:                      # confidence = 0 nghĩa là không thấy mặt
@@ -115,21 +159,101 @@ def tim_mat_nhanh(img):
     return mats
 
 
+_arcface = None             # (hàm chạy model đã "đóng gói", hàm chuẩn bị ảnh) — nạp lần đầu dùng
+_khoa_nap = __import__('threading').RLock()     # 2 luồng cùng nạp model lần đầu thì chỉ 1 luồng nạp
+
+
+def _nap_arcface():
+    """Gọi thẳng model ArcFace qua tf.function: cùng kết quả với DeepFace.represent nhưng nhanh hơn ~3 lần
+    (bỏ qua các bước kiểm tra lặp lại mỗi lần gọi)."""
+    global _arcface
+    with _khoa_nap:
+        if _arcface is not None:
+            return _arcface
+        try:
+            import tensorflow as tf
+            from deepface.modules import modeling, preprocessing
+            m = modeling.build_model(task='facial_recognition', model_name=MODEL)
+            chay = tf.function(lambda x: m.model(x, training=False))
+            co = (m.input_shape[1], m.input_shape[0])
+
+            def chuan_bi(face):
+                img = preprocessing.resize_image(img=face, target_size=co)
+                return preprocessing.normalize_input(img=img, normalization='base').astype(np.float32)
+            chay(chuan_bi(np.zeros((112, 112, 3), np.uint8)))          # chạy thử 1 lần cho "nóng máy" (~3 giây)
+            _arcface = (chay, chuan_bi)
+        except Exception as e:
+            print('Không dùng được cách nhanh cho ArcFace -> dùng DeepFace.represent.', e)
+            _arcface = False
+        return _arcface
+
+
+def khoi_dong():
+    """Nạp sẵn mọi model lúc bật server (chạy trong 1 luồng riêng), để người đầu tiên đứng trước camera
+    không phải chờ model nạp. In ra thời gian để biết khi nào sẵn sàng."""
+    import time
+    t0 = time.time()
+    _nap_arcface()
+    tach_mat(np.zeros((240, 240, 3), np.uint8), nhanh=True)          # nạp YuNet cho nhận diện
+    nap_chong_gia()
+    print(f'Sẵn sàng nhận diện (nạp model mất {time.time() - t0:.0f} giây)')
+
+
+def cat_theo_khung(img, box, diem):
+    """Cắt + căn chỉnh mặt theo vị trí mà bộ bám mặt (MediaPipe / YuNet) đã tìm được, không tìm mặt lại.
+    Dùng khi YuNet không thấy mặt trong vùng cắt. Căn chỉnh giống hệt deepface (xoay cho 2 mắt nằm ngang).
+    diem = [[x, y], ...] với 2 điểm đầu là 2 mắt. Trả về {'face', 'box', 'diem'} hoặc None."""
+    if not diem or len(diem) < 2:
+        return None
+    from deepface.modules import detection
+    from deepface.models.Detector import FacialAreaRegion
+    (ax, ay), (bx, by) = diem[0][:2], diem[1][:2]
+    trai, phai = ((ax, ay), (bx, by)) if ax > bx else ((bx, by), (ax, ay))   # mắt trái của người nằm bên phải ảnh
+    H, W = img.shape[:2]
+    hb, wb = H // 2, W // 2                                                # deepface thêm viền đen 50% trước khi xoay
+    vien = cv2.copyMakeBorder(img, hb, hb, wb, wb, cv2.BORDER_CONSTANT, value=[0, 0, 0])
+    if len(diem) == 4:
+        # 4 điểm = MediaPipe (2 mắt, mũi, giữa miệng). Khung của MediaPipe vuông và thấp hơn khung của YuNet
+        # (cắt mất trán), vector sẽ lệch nhiều. Nên dựng lại khung kiểu YuNet từ vị trí mắt và miệng.
+        mx, my = (ax + bx) / 2, (ay + by) / 2
+        s = max(float(np.hypot(ax - bx, ay - by)), 0.88 * (diem[3][1] - my))   # "cỡ mặt", ít đổi khi quay ngang
+        box = (mx - 1.05 * s, my - 1.24 * s, 2.1 * s, 2.9 * s)
+    x, y, w, h = [int(v) for v in box]
+    if w < 20 or h < 20:
+        return None
+    vung = FacialAreaRegion(x=x + wb, y=y + hb, w=w, h=h, confidence=1.0,
+                            left_eye=(int(trai[0]) + wb, int(trai[1]) + hb),
+                            right_eye=(int(phai[0]) + wb, int(phai[1]) + hb))
+    kq = detection.extract_face(facial_area=vung, img=vien, align=True, expand_percentage=0,
+                                width_border=wb, height_border=hb, detector_backend=DETECTOR_NHANH)
+    if kq.img is None or kq.img.size == 0:
+        return None
+    return {'face': kq.img.astype('uint8'), 'box': (x, y, w, h), 'diem': {}}
+
+
 def tao_vector(face):
     """Biến 1 ảnh khuôn mặt (đã tách) thành vector, chuẩn hóa độ dài = 1."""
-    v = DeepFace.represent(face, model_name=MODEL, detector_backend='skip', enforce_detection=False)
-    v = np.array(v[0]['embedding'], dtype=np.float32)
+    af = _nap_arcface()
+    if af:
+        chay, chuan_bi = af
+        v = chay(chuan_bi(face)).numpy()[0].astype(np.float32)
+    else:
+        v = DeepFace.represent(face, model_name=MODEL, detector_backend='skip', enforce_detection=False)
+        v = np.array(v[0]['embedding'], dtype=np.float32)
     return v / np.linalg.norm(v)
 
 
 # ---------- Các chỉ số phụ cho chế độ thông số ----------
 
 def chat_luong(face, diem):
-    """3 chỉ số từ 0 đến 1: góc mặt (nhìn thẳng = 1), độ nét, độ tương phản."""
+    """3 chỉ số từ 0 đến 1: góc mặt (nhìn thẳng = 1), độ nét, độ tương phản.
+    diem = điểm mốc của retinaface (dict) hoặc của bộ bám mặt (danh sách [mắt, mắt, mũi, ...])."""
     xam = cv2.cvtColor(cv2.resize(face, (112, 112)), cv2.COLOR_BGR2GRAY)
     do_net = min(1.0, float(cv2.Laplacian(xam, cv2.CV_64F).var()) / 300)
     tuong_phan = min(1.0, float(xam.std()) / 64)
     goc_mat = None
+    if isinstance(diem, (list, tuple)) and len(diem) >= 3:      # điểm của bộ bám mặt: [mắt, mắt, mũi, ...]
+        diem = {'left_eye': diem[0], 'right_eye': diem[1], 'nose': diem[2]}
     if all(k in diem for k in ('left_eye', 'right_eye', 'nose')):
         (x1, _), (x2, _), (xm, _) = diem['left_eye'], diem['right_eye'], diem['nose']
         nua = abs(x1 - x2) / 2
@@ -137,6 +261,79 @@ def chat_luong(face, diem):
             goc_mat = max(0.0, 1 - abs(xm - (x1 + x2) / 2) / nua)   # mũi càng lệch khỏi giữa hai mắt càng nghiêng
     return {'goc_mat': None if goc_mat is None else round(goc_mat, 2),
             'do_net': round(do_net, 2), 'tuong_phan': round(tuong_phan, 2)}
+
+
+# =====================================================================
+#  CHỐNG GIẢ MẠO: phân biệt mặt người thật với ảnh in / ảnh trên màn hình điện thoại
+#  Dùng model MiniFASNet có sẵn trong deepface (2 model nhỏ, ảnh 80x80, ~25 ms trên CPU).
+#  Model nhìn cả vùng xung quanh mặt (viền ảnh, viền điện thoại, ánh phản chiếu...) nên phải đưa vào
+#  cả khung hình, không phải chỉ ảnh mặt đã cắt.
+# =====================================================================
+_bo_chong_gia = None          # None = chưa nạp, False = không nạp được
+_khoa_chong_gia = __import__('threading').Lock()
+
+
+def nap_chong_gia():
+    """Nạp model 1 lần (app.py gọi sẵn lúc khởi động để mặt đầu tiên không phải chờ)."""
+    global _bo_chong_gia
+    with _khoa_chong_gia:
+        if _bo_chong_gia is not None:
+            return _bo_chong_gia
+        try:
+            import tensorflow as tf
+            from deepface.modules import modeling
+            from deepface.models.spoofing.FasNetUtils import crop
+            m = modeling.build_model(task='spoofing', model_name='Fasnet')       # lần đầu tự tải model (~4.5 MB)
+            # Gói model thành "đồ thị" của TensorFlow: nhanh hơn ~10 lần so với gọi thẳng
+            f1 = tf.function(lambda x: tf.nn.softmax(m.first_model(x, training=False)))
+            f2 = tf.function(lambda x: tf.nn.softmax(m.second_model(x, training=False)))
+            thu = np.zeros((1, 80, 80, 3), np.float32)
+            f1(thu); f2(thu)                                                     # chạy thử 1 lần cho "nóng máy"
+            _bo_chong_gia = (crop, f1, f2)
+            print('Chống giả mạo: OK (MiniFASNet)')
+        except Exception as e:
+            print('Chống giả mạo: không nạp được model ->', e)
+            _bo_chong_gia = False
+        return _bo_chong_gia
+
+
+def diem_mat_that(frame, box):
+    """Từ 0 đến 1: khả năng khuôn mặt ở vị trí `box` (x, y, w, h trên cả khung hình) là người thật.
+    Trả về None nếu không chạy được model (khi đó coi như tắt chống giả mạo)."""
+    bo = nap_chong_gia()
+    if not bo:
+        return None
+    crop, f1, f2 = bo
+    x, y, w, h = [int(v) for v in box]
+    if w < 20 or h < 20:
+        return None
+    a = crop(frame, (x, y, w, h), 2.7, 80, 80).astype(np.float32)[None]      # vùng rộng 2,7 lần mặt
+    b = crop(frame, (x, y, w, h), 4.0, 80, 80).astype(np.float32)[None]      # vùng rộng 4 lần mặt
+    p = (f1(a).numpy() + f2(b).numpy())[0] / 2                               # [giả kiểu 1, THẬT, giả kiểu 2]
+    return float(p[1])
+
+
+# ---------- Kiểm tra ảnh trước khi lưu làm ảnh đăng ký ----------
+# Ảnh đăng ký xấu (mờ, tối, mặt bé) làm hệ thống nhận diện kém về sau, nên không nhận ngay từ đầu.
+MAT_NHO_NHAT = 70            # mặt phải rộng ít nhất 70 điểm ảnh
+NET_TOI_THIEU = 0.12         # độ nét (giống "Sharpness" trên màn chào); dưới mức này là ảnh mờ
+SANG_TOI_THIEU, SANG_TOI_DA = 45, 215     # độ sáng trung bình của mặt (0 = đen, 255 = trắng)
+
+
+def kiem_tra_anh(mat):
+    """Trả về mã lỗi nếu ảnh mặt chưa đủ tốt để đăng ký ('mat_nho', 'anh_mo', 'anh_toi', 'anh_choi'), ổn thì None."""
+    x, y, w, h = mat['box']
+    if min(w, h) < MAT_NHO_NHAT:
+        return 'mat_nho'
+    xam = cv2.cvtColor(cv2.resize(mat['face'], (112, 112)), cv2.COLOR_BGR2GRAY)
+    if float(cv2.Laplacian(xam, cv2.CV_64F).var()) / 300 < NET_TOI_THIEU:
+        return 'anh_mo'
+    sang = float(xam.mean())
+    if sang < SANG_TOI_THIEU:
+        return 'anh_toi'
+    if sang > SANG_TOI_DA:
+        return 'anh_choi'
+    return None
 
 
 def anh_nho(face, cao=96):
@@ -177,7 +374,7 @@ class DanhBa:
                 ghi_chu TEXT DEFAULT '', dong_y INTEGER DEFAULT 0, ngay_tao TEXT);
             CREATE TABLE IF NOT EXISTS anh (
                 ma TEXT PRIMARY KEY, nguoi_id INTEGER NOT NULL, vec BLOB NOT NULL, ngay_tao TEXT);
-            -- Nhật ký ra vào: mỗi lần chào 1 người (loai = 'chao') hoặc gặp người lạ (loai = 'la')
+            -- Nhật ký ra vào: chào 1 người (loai = 'chao'), gặp người lạ ('la'), nghi giả mạo bằng ảnh ('gia')
             CREATE TABLE IF NOT EXISTS nhat_ky (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, loai TEXT NOT NULL, thoi_gian TEXT NOT NULL,
                 nguoi_id INTEGER, ho_ten TEXT DEFAULT '', loai_nguoi TEXT DEFAULT '',   -- giữ tên lúc đó, phòng khi người bị xóa
@@ -196,6 +393,10 @@ class DanhBa:
         self.ma = [r['ma'] for r in hang]
         self.chu = [r['nguoi_id'] for r in hang]                       # ảnh thứ i là của người nào
         self.vec = [np.frombuffer(r['vec'], dtype=np.float32) for r in hang]
+        # Ghép sẵn mọi vector thành 1 ma trận: so 1 khuôn mặt với hàng chục nghìn ảnh chỉ mất vài ms
+        self._M = np.stack(self.vec) if self.vec else np.zeros((0, 512), np.float32)
+        self._chu = np.array(self.chu, dtype=np.int64)
+        self._hieu_luc = None                                           # (ngày, chỉ số ảnh còn hiệu lực)
         self._ban_do = None
 
     def _chuyen_tu_file_cu(self, file_cu):
@@ -263,11 +464,13 @@ class DanhBa:
         return kq
 
     # ---------- thêm / sửa / xóa ----------
-    def tao_nguoi(self, info, img=None, face=None):
+    def tao_nguoi(self, info, img=None, face=None, bo_qua_trung=False):
         """Tạo người mới KÈM ảnh đầu tiên (chụp không được thì không tạo).
         img  = khung hình camera (sẽ tìm mặt trong đó), hoặc
         face = ảnh mặt đã tách sẵn (ví dụ ảnh chụp người lạ trong nhật ký).
-        Trả về (mã lỗi hoặc None, số khuôn mặt thấy được, id người mới)."""
+        Nếu mặt này đã giống một người có sẵn thì dừng lại hỏi (trừ khi bo_qua_trung=True).
+        Trả về (mã lỗi hoặc None, chi tiết, id người mới). Chi tiết = số mặt thấy được,
+        hoặc người bị trùng {'id', 'ho_ten', 'ma_nv', 'khoang_cach'}."""
         info = self._lam_sach(info)
         loi = self._kiem_tra(info)
         if loi:
@@ -278,8 +481,17 @@ class DanhBa:
             mats = tach_mat(img)
             if len(mats) != 1:
                 return 'sai_so_mat', len(mats), None
+            loi = kiem_tra_anh(mats[0])
+            if loi:
+                return loi, None, None
             face = mats[0]['face']
         vec = tao_vector(face)
+        if not bo_qua_trung:
+            nid_trung, d = self.nguoi_giong_nhat(vec)
+            if nid_trung is not None and d < NGUONG:
+                n = self.nguoi[nid_trung]
+                return 'trung_nguoi', {'id': nid_trung, 'ho_ten': n['ho_ten'], 'ma_nv': n['ma_nv'],
+                                       'loai': n['loai'], 'khoang_cach': round(d, 3)}, None
         with self._khoa:
             cot = [k for k in TRUONG if k in info] + ['ngay_tao']
             cur = self.db.execute(f"INSERT INTO nguoi ({', '.join(cot)}) VALUES ({', '.join('?' * len(cot))})",
@@ -291,18 +503,28 @@ class DanhBa:
         return None, 1, nid
 
     def them_anh(self, nid, img):
-        """Thêm 1 ảnh cho người đã có. Trả về (mã lỗi hoặc None, số khuôn mặt)."""
+        """Thêm 1 ảnh cho người đã có. Trả về (mã lỗi hoặc None, chi tiết, mã ảnh mới).
+        Không thêm nếu ảnh xấu, hoặc nếu mặt trong ảnh là của một NGƯỜI KHÁC đã đăng ký mà không giống
+        người này (ví dụ người khác đứng nhầm vào camera lúc chụp)."""
         if nid not in self.nguoi:
-            return 'khong_thay_nguoi', None
+            return 'khong_thay_nguoi', None, None
         mats = tach_mat(img)
         if len(mats) != 1:
-            return 'sai_so_mat', len(mats)
+            return 'sai_so_mat', len(mats), None
+        loi = kiem_tra_anh(mats[0])
+        if loi:
+            return loi, None, None
         vec = tao_vector(mats[0]['face'])
+        khac, d_khac = self.nguoi_giong_nhat(vec, tru=nid)
+        _, d_minh = self.nguoi_giong_nhat(vec, chi=nid)
+        # chặn khi mặt giống người khác mà KHÔNG giống người này (người này mới có 0 ảnh thì cũng chặn)
+        if khac is not None and d_khac < NGUONG and (d_minh is None or d_minh >= NGUONG):
+            return 'giong_nguoi_khac', {'ten': self.nguoi[khac]['ho_ten'], 'ten2': self.nguoi[nid]['ho_ten']}, None
         with self._khoa:
-            self._ghi_anh(nid, vec, mats[0]['face'])
+            ma = self._ghi_anh(nid, vec, mats[0]['face'])
             self.db.commit()
             self._nap()
-        return None, 1
+        return None, 1, ma
 
     def _ghi_anh(self, nid, vec, face):
         ma = uuid.uuid4().hex[:12]
@@ -312,6 +534,7 @@ class DanhBa:
         _, jpg = cv2.imencode('.jpg', face, [cv2.IMWRITE_JPEG_QUALITY, 90])
         with open(self.duong_dan_anh(ma), 'wb') as f:    # ghi bằng Python: chịu được đường dẫn tiếng Việt
             f.write(jpg.tobytes())
+        return ma
 
     def sua_nguoi(self, nid, info):
         """Sửa hồ sơ. Trả về mã lỗi hoặc None."""
@@ -378,21 +601,51 @@ class DanhBa:
 
     # ---------- nhận diện ----------
     def _chi_so_hieu_luc(self):
-        """Vị trí các ảnh của người còn được chào."""
-        return [i for i, c in enumerate(self.chu) if c in self.nguoi and self.con_hieu_luc(self.nguoi[c])]
+        """Vị trí các ảnh của người còn được chào (tính lại khi danh bạ đổi hoặc sang ngày mới)."""
+        hom_nay = _hom_nay()
+        if self._hieu_luc is None or self._hieu_luc[0] != hom_nay:
+            con = {c for c, n in self.nguoi.items() if self.con_hieu_luc(n)}
+            self._hieu_luc = (hom_nay, np.array([i for i, c in enumerate(self.chu) if c in con], dtype=np.int64))
+        return self._hieu_luc[1]
+
+    @staticmethod
+    def _xep_theo_nguoi(dist, chu, so=3):
+        """Từ khoảng cách tới từng ảnh -> `so` người gần nhất [(id, khoảng cách ảnh gần nhất của người đó), ...]."""
+        kq, da_co = [], set()
+        for i in np.argsort(dist):
+            c = int(chu[i])
+            if c not in da_co:
+                da_co.add(c); kq.append((c, float(dist[i])))
+                if len(kq) == so:
+                    break
+        return kq
+
+    def nguoi_giong_nhat(self, vec, tru=None, chi=None):
+        """Người có ảnh gần `vec` nhất (tính cả người đã nghỉ / hết hạn). Trả về (id, khoảng cách) hoặc (None, None).
+        tru = bỏ qua người này; chi = chỉ xét người này."""
+        if not len(self._chu):
+            return None, None
+        dist = 1 - self._M @ np.asarray(vec, np.float32)
+        loc = np.ones(len(self._chu), bool)
+        if tru is not None:
+            loc &= self._chu != tru
+        if chi is not None:
+            loc &= self._chu == chi
+        if not loc.any():
+            return None, None
+        dist = np.where(loc, dist, np.inf)
+        k = int(np.argmin(dist))
+        return int(self._chu[k]), float(dist[k])
 
     def phan_tich(self, face):
         """Nhận diện 1 khuôn mặt. Trả về người (None nếu người lạ), khoảng cách,
         3 ứng viên gần nhất và vị trí trên bản đồ."""
         v = tao_vector(face)
         chi_so = self._chi_so_hieu_luc()
-        if not chi_so:
+        if not len(chi_so):
             return {'nguoi': None, 'khoang_cach': 1.0, 'ung_vien': [], 'xy': None}
-        dist = 1 - np.stack([self.vec[i] for i in chi_so]) @ v      # khoảng cách cosine tới mọi ảnh
-        gan_nhat = {}                                                # mỗi người lấy ảnh gần nhất
-        for i, d in zip(chi_so, dist):
-            gan_nhat[self.chu[i]] = min(gan_nhat.get(self.chu[i], 9), float(d))
-        ung_vien = sorted(gan_nhat.items(), key=lambda x: x[1])[:3]
+        dist = (1 - self._M @ v)[chi_so]                               # khoảng cách cosine tới mọi ảnh còn hiệu lực
+        ung_vien = self._xep_theo_nguoi(dist, self._chu[chi_so])        # mỗi người lấy ảnh gần nhất
         nid, d = ung_vien[0]
         return {'nguoi': self.nguoi[nid] if d < NGUONG else None, 'khoang_cach': d,
                 'ung_vien': [[self.nguoi[i]['ho_ten'], round(x, 3)] for i, x in ung_vien],
@@ -402,7 +655,9 @@ class DanhBa:
     def _tinh_ban_do(self):
         chi_so = self._chi_so_hieu_luc()
         if self._ban_do is None and len(chi_so) >= 2:
-            X = np.stack([self.vec[i] for i in chi_so])
+            if len(chi_so) > 2000:                             # đông người: lấy mẫu 2000 ảnh là đủ để vẽ bản đồ
+                chi_so = chi_so[np.linspace(0, len(chi_so) - 1, 2000).astype(int)]
+            X = self._M[chi_so]
             tb = X.mean(axis=0)
             _, _, Vt = np.linalg.svd(X - tb, full_matrices=False)
             truc = Vt[:2]                                      # 2 hướng biến thiên nhiều nhất
@@ -420,19 +675,24 @@ class DanhBa:
         p = ((v - tb) @ truc.T - thap) / (cao - thap)
         return [round(float(np.clip(p[0], 0, 1)), 3), round(float(np.clip(p[1], 0, 1)), 3)]
 
-    def diem_ban_do(self):
-        """Vị trí các ảnh đã đăng ký (của người còn hiệu lực) trên bản đồ: [{'ten', 'x', 'y'}, ...]"""
+    def diem_ban_do(self, toi_da=1500):
+        """Vị trí các ảnh đã đăng ký (của người còn hiệu lực) trên bản đồ: [{'ten', 'x', 'y'}, ...]
+        Công ty đông người thì chỉ lấy tối đa `toi_da` điểm (vẽ nhiều hơn màn chào sẽ chậm)."""
         if self._tinh_ban_do() is None:
             return []
+        chi_so = self._chi_so_hieu_luc()
+        if len(chi_so) > toi_da:
+            chi_so = chi_so[np.linspace(0, len(chi_so) - 1, toi_da).astype(int)]
         return [{'ten': self.nguoi[self.chu[i]]['ho_ten'], 'x': xy[0], 'y': xy[1]}
-                for i, xy in ((i, self.chieu_len_ban_do(self.vec[i])) for i in self._chi_so_hieu_luc())]
+                for i, xy in ((i, self.chieu_len_ban_do(self.vec[i])) for i in chi_so)]
 
 
 # =====================================================================
 #  NHẬT KÝ RA VÀO (thêm vào DanhBa vì dùng chung cơ sở dữ liệu)
 # =====================================================================
 def _ghi_su_kien(self, loai, nguoi=None, khoang_cach=None, face=None, cach_toi_thieu=600, luu_anh=True):
-    """Ghi 1 sự kiện. loai = 'chao' (người quen) hoặc 'la' (người lạ, kèm ảnh chụp).
+    """Ghi 1 sự kiện. loai = 'chao' (người quen), 'la' (người lạ, kèm ảnh chụp) hoặc 'gia' (nghi giả mạo, kèm ảnh).
+    Với 'gia', `nguoi` là người mà ảnh giả trông giống: chỉ lưu tên, không gắn vào hồ sơ người đó.
     Người quen đã được ghi trong `cach_toi_thieu` giây gần đây thì không ghi lại (như máy chấm công).
     Trả về True nếu đã ghi."""
     import datetime
@@ -451,7 +711,7 @@ def _ghi_su_kien(self, loai, nguoi=None, khoang_cach=None, face=None, cach_toi_t
             with open(os.path.join(self.thu_muc_anh_la, f'{ma_anh}.jpg'), 'wb') as f:
                 f.write(jpg.tobytes())
         self.db.execute('INSERT INTO nhat_ky (loai, thoi_gian, nguoi_id, ho_ten, loai_nguoi, khoang_cach, ma_anh) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                        (loai, bay_gio.isoformat(timespec='seconds'), nguoi['id'] if nguoi else None,
+                        (loai, bay_gio.isoformat(timespec='seconds'), nguoi['id'] if nguoi and loai != 'gia' else None,
                          nguoi['ho_ten'] if nguoi else '', nguoi['loai'] if nguoi else '',
                          None if khoang_cach is None else round(float(khoang_cach), 3), ma_anh))
         self.db.commit()
@@ -459,14 +719,14 @@ def _ghi_su_kien(self, loai, nguoi=None, khoang_cach=None, face=None, cach_toi_t
 
 
 def _nhat_ky(self, ngay=None, nguoi_id=None, loai=None, gioi_han=500):
-    """Các sự kiện mới nhất trước. ngay = 'YYYY-MM-DD'; loai = 'nhan_vien' | 'khach' | 'la'."""
+    """Các sự kiện mới nhất trước. ngay = 'YYYY-MM-DD'; loai = 'nhan_vien' | 'khach' | 'la' | 'gia'."""
     dk, ts = [], []
     if ngay:
         dk.append('substr(k.thoi_gian, 1, 10) = ?'); ts.append(ngay)
     if nguoi_id:
         dk.append('k.nguoi_id = ?'); ts.append(nguoi_id)
-    if loai == 'la':
-        dk.append("k.loai = 'la'")
+    if loai in ('la', 'gia'):
+        dk.append('k.loai = ?'); ts.append(loai)
     elif loai in LOAI_NGUOI:
         dk.append("k.loai = 'chao' AND k.loai_nguoi = ?"); ts.append(loai)
     sql = ('SELECT k.*, n.ma_nv, n.phong_ban, n.don_vi, n.danh_xung, (n.id IS NOT NULL) AS con_ho_so '
@@ -490,11 +750,13 @@ def _tom_tat_ngay(self, ngay=None):
         hang = self.db.execute('SELECT loai, nguoi_id, loai_nguoi, thoi_gian FROM nhat_ky WHERE substr(thoi_gian, 1, 10) = ? ORDER BY id',
                                (ngay,)).fetchall()
     gio_den = {}                                    # nhân viên -> giờ đến sớm nhất trong ngày
-    khach, so_la, theo_gio = set(), 0, [0] * 24
+    khach, so_la, so_gia, theo_gio = set(), 0, 0, [0] * 24
     for r in hang:
         theo_gio[int(r['thoi_gian'][11:13])] += 1
         if r['loai'] == 'la':
             so_la += 1
+        elif r['loai'] == 'gia':                    # nghi giả mạo: không tính là đã đến
+            so_gia += 1
         elif r['loai_nguoi'] == 'khach':
             khach.add(r['nguoi_id'])
         else:
@@ -506,7 +768,7 @@ def _tom_tat_ngay(self, ngay=None):
         'so_nhan_vien': len(nv),
         'da_den': sorted(({**ten(n), 'gio_den': gio_den[n['id']]} for n in nv if n['id'] in gio_den), key=lambda x: x['gio_den']),
         'chua_den': sorted((ten(n) for n in nv if n['id'] not in gio_den), key=lambda x: x['ho_ten'].lower()),
-        'so_khach': len(khach), 'so_la': so_la, 'so_luot': len(hang), 'theo_gio': theo_gio,
+        'so_khach': len(khach), 'so_la': so_la, 'so_gia': so_gia, 'so_luot': len(hang), 'theo_gio': theo_gio,
     }
 
 
