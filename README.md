@@ -200,7 +200,7 @@ Mọi API trả JSON; lỗi có dạng `{"loi": "câu tiếng Việt nói rõ c�
 - `tests/e2e/test_7_luong_vong_2.py`: nhập mã, gọi bảo vệ, cảnh báo đi kèm, điều hướng không tải lại trang, bấm liên tục, khung bám mặt vẽ mỗi khung hình, trang Đánh giá.
 - `tests/e2e/test_6_giao_dien.py`: kiểm bố cục ở 360, 768, 1280, 1920 px (tràn, cắt chữ, đè nhau, tương phản, bàn phím). Đặt `FACEGREET_LUU_ANH=1` để lưu ảnh chụp vào `docs/anh/`.
 
-Lần chạy gần nhất: 198 test qua, xem [docs/bang_chung/pytest_toan_bo.txt](docs/bang_chung/pytest_toan_bo.txt).
+Lần chạy gần nhất: 246 test qua (API + end-to-end + bố cục), xem [docs/bang_chung/pytest_toan_bo.txt](docs/bang_chung/pytest_toan_bo.txt).
 
 ### Số liệu đánh giá (mục I)
 
