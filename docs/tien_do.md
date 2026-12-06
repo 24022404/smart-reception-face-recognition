@@ -78,3 +78,31 @@ Lỗi tìm thấy và đã sửa trong giai đoạn 6:
 | Thông báo thiếu quyền chung chung | e2e trái quyền | nói rõ cần tài khoản nào và cách xử lý |
 | Tab hàng chờ không đúng mẫu bàn phím ARIA (tab không chọn vẫn nằm trong thứ tự Tab) | kiểm kê | `tabindex` luân phiên |
 | Mật khẩu demo in ra kể cả khi đã đổi | viết giả định | chỉ in khi mật khẩu demo còn đúng; thêm lệnh `--dat-mat-khau` |
+
+## Giai đoạn 7: Phản biện độc lập — XONG
+
+### Vòng 1: môi trường sạch, làm theo README từng chữ
+- `git clone -b hoan-thien` vào `/tmp/pb1` (không .venv, không du_lieu), chạy `./chay.sh`: tự chọn Python 3.12.3, cài thư viện, migration, tạo tài khoản và 3 nhân viên DEMO, in địa chỉ; `GET /api/suc_khoe` trả `{"trang_thai":"ok", ... "mo_hinh":{"trang_thai":"san_sang"}}`. Log 0 dòng WARNING/ERROR.
+- Cài `requirements-dev.txt` vào `.venv` của bản sao, chạy `pytest`: **198 passed in 315.34s** (Python 3.12; lần chạy ở máy phát triển dùng Python 3.11 cũng 198 passed).
+
+### 15 chỗ nhiều khả năng vẫn hỏng, đã kiểm tra từng chỗ
+| # | Chỗ nghi hỏng | Kiểm tra | Kết quả |
+|---|---|---|---|
+| 1 | Giải nén đè lên repo cũ còn `.venv` của bản cũ (tensorflow, 3 bản opencv chồng nhau): cài đè gây xung đột `cv2` | đọc `chay.sh` cũ: đánh dấu bằng `.venv/da_cai.txt`, khác bản mới | **Hỏng, đã sửa**: `chay.sh` chỉ dùng `.venv` có dấu `facegreet_venv`, còn lại xóa và tạo mới; `.venv` cũng nằm trong danh sách xóa |
+| 2 | Dữ liệu cũ trong `du_lieu/` (danh_ba.db, vu_viec.db, khóa cũ) làm bản mới lỗi | kiểm tra gói (giai đoạn 8) có đặt file giả của bản cũ | Bản mới bỏ qua; ghi hướng dẫn cất/xóa trong `XOA_TRUOC_KHI_GIAI_NEN.txt` |
+| 3 | Mở màn hình cổng bằng địa chỉ mạng (`http://192.168.x.x`): trình duyệt chặn webcam, giao diện báo sai lý do "không hỗ trợ webcam" | mở qua `http://192.0.2.2:8977` bằng Chromium có thiết bị camera giả lập | **Hỏng, đã sửa**: báo đúng lý do và cách xử lý |
+| 4 | Máy chỉ có lệnh `python` là bản giả của Microsoft Store | đọc `tim_python`: kiểm tra phiên bản bằng mã thoát | Không nhận nhầm; không có bản hợp lệ thì báo cách cài |
+| 5 | Windows thiếu Visual C++ runtime làm `onnxruntime` lỗi DLL | không thử được trên Windows | Thêm dòng xử lý vào README mục 9 |
+| 6 | Đường dẫn repo có dấu cách và chữ có dấu | kiểm tra gói chạy trong thư mục `kiem tra goi/Đồ án` (giai đoạn 8) | xem giai đoạn 8 |
+| 7 | Cổng 8000 bận / khởi động lại ngay sau khi tắt | test e2e mất kết nối, thử cổng bận | Đã sửa ở giai đoạn 5 (TIME_WAIT); cổng bận thì tự chuyển |
+| 8 | Phiên hết hạn khi màn hình cổng đang mở | đọc `chung.js`: 401 → về đăng nhập, WebSocket đóng mã 4401 → về đăng nhập | Đúng |
+| 9 | Máy chủ test bị bỏ lại chạy ngầm sau khi chạy test | thấy 1 tiến trình `app.py` mồ côi sau một lần chạy | **Hỏng, đã sửa**: tắt máy chủ test chắc chắn (chờ rồi kill), kiểm tra lại: 0 tiến trình sót |
+| 10 | Notebook chứa ảnh mặt người thật (vi phạm F6) | trích ảnh trong output 3 notebook | **Hỏng, đã sửa**: gỡ 4 hình mặt LFW, giữ biểu đồ |
+| 11 | Bí mật trong git (khóa API, mật khẩu thật, khóa mã hóa) | quét `ghp_`, `sk-`, `PRIVATE KEY`, `api_key`, `token`; `git ls-files` không có `.key`, `.db` | Không có |
+| 12 | Tài khoản demo in ra sai sau khi đổi mật khẩu | chạy `app.py` sau khi đổi mật khẩu `baove` | **Hỏng, đã sửa** (chỉ in tài khoản còn đúng mật khẩu demo) |
+| 13 | Bấm đúp gửi hai lần | e2e `test_bam_dup_chi_gui_mot_lan` | Đúng 1 yêu cầu |
+| 14 | `.sh` bị đổi sang CRLF hoặc mất quyền chạy khi giải nén | `.gitattributes` ép LF; gói đặt quyền 755; kiểm tra gói | xem giai đoạn 8 |
+| 15 | Trình duyệt không có WebGL2 làm trang mở đầu trắng | đọc `trang-chu.js`: lỗi nạp cảnh 3D → ảnh tĩnh kèm lý do; e2e `?anh_tinh=1` và giảm chuyển động | Đúng |
+
+### Vòng 2
+Sau khi sửa các mục trên, chạy lại toàn bộ e2e: **68 passed**; test API đã chạy trên bản sao sạch. Vòng rà thứ hai (đọc lại `chay.sh`, `app.py`, đường lỗi của `camera.js`, `chung.js`) không tìm thêm lỗi mới.

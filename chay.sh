@@ -30,6 +30,12 @@ tim_python() {
 
 # 1) Môi trường Python riêng (.venv)
 PY="$(python_venv)"
+if [ -d .venv ] && [ ! -f .venv/facegreet_venv ]; then
+  # .venv của bản cũ (có tensorflow, nhiều bản opencv chồng nhau) hoặc tạo dở: cài đè dễ xung đột -> tạo mới
+  echo "Thư mục .venv không phải do bản này tạo (hoặc tạo chưa xong) -> xóa và tạo lại."
+  rm -rf .venv || bao_loi "Không xóa được .venv. Đóng mọi cửa sổ đang chạy FaceGreet rồi chạy lại."
+  PY=""
+fi
 if [ -n "$PY" ] && ! "$PY" -c 'import sys' >/dev/null 2>&1; then
   echo "Thư mục .venv bị hỏng (có thể do đổi bản Python) -> tạo lại."
   rm -rf .venv
@@ -41,6 +47,7 @@ if [ -z "$PY" ]; then
   $GOC_PY -m venv .venv || bao_loi "Không tạo được .venv."
   PY="$(python_venv)"
   [ -n "$PY" ] || bao_loi "Đã tạo .venv nhưng không thấy python bên trong."
+  echo "FaceGreet" > .venv/facegreet_venv
 fi
 echo "Python: $("$PY" -c 'import sys; print(sys.version.split()[0])')"
 

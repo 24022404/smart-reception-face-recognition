@@ -200,6 +200,8 @@ Lần chạy gần nhất: 198 test qua, xem [docs/bang_chung/pytest_toan_bo.txt
 | "Không tìm thấy Python 3.10, 3.11 hoặc 3.12" | Cài Python từ python.org, đánh dấu "Add python.exe to PATH", mở lại Git Bash |
 | "Cài thư viện thất bại" | Kiểm tra mạng (lần đầu cần Internet), chạy lại `./chay.sh` |
 | `./chay.sh: Permission denied` | `bash chay.sh` |
+| `DLL load failed` khi nạp onnxruntime hoặc cv2 (Windows) | Cài "Microsoft Visual C++ Redistributable" bản x64 mới nhất từ trang của Microsoft rồi chạy lại |
+| "Trình duyệt chỉ cho dùng webcam trên https hoặc http://127.0.0.1" | Trang đang mở bằng địa chỉ mạng (ví dụ `http://192.168.1.5:8000`). Mở trên chính máy chạy FaceGreet, hoặc đặt máy chủ sau https |
 | Trang không mở webcam | Bấm biểu tượng camera trên thanh địa chỉ để cho phép; hoặc dùng camera giả |
 | "Bản sao lưu được tạo bằng khóa mã hóa khác" | Chép `du_lieu/khoa_ma_hoa.key` của máy cũ sang rồi khởi động lại |
 | Quên mật khẩu quản trị | `python -m backend.khoi_tao --dat-mat-khau quantri` (dùng python trong `.venv`) |

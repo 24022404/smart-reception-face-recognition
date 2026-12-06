@@ -11,7 +11,7 @@ import cv2
 import pytest
 from playwright.sync_api import expect
 
-from .conftest import GOC, chay_may_chu
+from .conftest import GOC, chay_may_chu, dung_may_chu
 from .tro_giup import dang_nhap
 
 sys.path.insert(0, str(GOC))
@@ -138,9 +138,7 @@ def may_chu(tmp_path_factory):
     tien_trinh, dia_chi, log = chay_may_chu(thu_muc)      # chạy khoi_tao (tạo CSDL, khóa) trước
     nap_du_lieu_kho(thu_muc)
     yield dia_chi
-    tien_trinh.terminate()
-    tien_trinh.wait(10)
-    log.close()
+    dung_may_chu(tien_trinh, log)
 
 
 @pytest.fixture(scope='module')

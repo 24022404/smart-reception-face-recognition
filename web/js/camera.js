@@ -46,6 +46,9 @@ export class Camera {
     this.dsCanh = thongTin.canh;
     if (thongTin.bat_buoc) return this.batGia('Máy chủ đang bật chế độ camera giả (FACEGREET_CAMERA_GIA=1).');
     if (batBuocGia) return this.batGia('Bạn đã chọn dùng camera giả.');
+    if (!window.isSecureContext) {
+      return this.batGia(`Trình duyệt chỉ cho dùng webcam trên https hoặc http://127.0.0.1, còn trang đang mở qua ${location.host}. Mở trang trên chính máy chạy FaceGreet, hoặc đặt máy chủ sau https.`);
+    }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       return this.batGia('Trình duyệt này không hỗ trợ webcam.');
     }

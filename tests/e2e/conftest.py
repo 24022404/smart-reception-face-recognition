@@ -24,6 +24,27 @@ def cong_trong():
         return s.getsockname()[1]
 
 
+DANG_CHAY = []      # mọi máy chủ test đã bật, để chắc chắn tắt hết khi xong phiên test
+
+
+def dung_may_chu(tien_trinh, log):
+    tien_trinh.terminate()
+    try:
+        tien_trinh.wait(10)
+    except subprocess.TimeoutExpired:
+        tien_trinh.kill()
+        tien_trinh.wait(5)
+    log.close()
+
+
+@pytest.fixture(scope='session', autouse=True)
+def _tat_moi_may_chu():
+    yield
+    for tt in DANG_CHAY:
+        if tt.poll() is None:
+            tt.kill()
+
+
 def chay_may_chu(thu_muc, camera_gia='1', cong=None):
     cong = cong or cong_trong()
     env = {**os.environ, 'FACEGREET_DU_LIEU': str(thu_muc), 'FACEGREET_CONG': str(cong),
@@ -31,6 +52,7 @@ def chay_may_chu(thu_muc, camera_gia='1', cong=None):
     subprocess.run([sys.executable, '-m', 'backend.khoi_tao'], cwd=GOC, env=env, check=True, capture_output=True)
     log = open(Path(thu_muc) / 'may_chu_e2e.log', 'w', encoding='utf-8')
     tien_trinh = subprocess.Popen([sys.executable, 'app.py'], cwd=GOC, env=env, stdout=log, stderr=subprocess.STDOUT)
+    DANG_CHAY.append(tien_trinh)
     dia_chi = f'http://127.0.0.1:{cong}'
     for _ in range(100):
         try:
@@ -50,9 +72,7 @@ def chay_may_chu(thu_muc, camera_gia='1', cong=None):
 def may_chu(tmp_path_factory):
     tien_trinh, dia_chi, log = chay_may_chu(tmp_path_factory.mktemp('du_lieu_e2e'))
     yield dia_chi
-    tien_trinh.terminate()
-    tien_trinh.wait(10)
-    log.close()
+    dung_may_chu(tien_trinh, log)
 
 
 @pytest.fixture(scope='session')

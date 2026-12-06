@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from playwright.sync_api import expect
 
-from .conftest import GOC, chay_may_chu
+from .conftest import GOC, chay_may_chu, dung_may_chu
 from .tro_giup import chon_canh, dang_nhap, thong_bao
 
 sys.path.insert(0, str(GOC))
@@ -30,9 +30,7 @@ def may_chu(tmp_path_factory):
     """Máy chủ KHÔNG bật camera giả: trang phải dùng webcam của trình duyệt."""
     tien_trinh, dia_chi, log = chay_may_chu(tmp_path_factory.mktemp('du_lieu_webcam'), camera_gia='0')
     yield dia_chi
-    tien_trinh.terminate()
-    tien_trinh.wait(10)
-    log.close()
+    dung_may_chu(tien_trinh, log)
 
 
 def test_webcam_that_duoc_dung_va_chao_dung_nguoi(pw, may_chu, tmp_path):
@@ -79,9 +77,7 @@ def test_mat_ket_noi_may_chu_roi_tu_noi_lai(trinh_duyet, tmp_path):
     try:
         dang_nhap(pg, 'baove', 'baove123', cho='**/cong.html')
         expect(pg.locator('#ket-noi')).to_have_text('Đã kết nối thời gian thực')
-        tt.terminate()
-        tt.wait(10)
-        log.close()
+        dung_may_chu(tt, log)
         expect(pg.locator('#ket-noi')).to_have_text(re.compile('^Mất kết nối máy chủ'), timeout=15000)
         expect(pg.locator('#trang-thai-camera')).to_have_text('Mất camera', timeout=15000)
         expect(pg.locator('#lop-mat-camera')).to_be_visible()
@@ -91,9 +87,8 @@ def test_mat_ket_noi_may_chu_roi_tu_noi_lai(trinh_duyet, tmp_path):
         expect(pg.locator('#lop-mat-camera')).to_be_hidden()
     finally:
         ctx.close()
-        tt.terminate()
-        tt.wait(10)
-        log.close()
+        if tt.poll() is None:
+            dung_may_chu(tt, log)
     assert not ghi.loi, ghi.loi
 
 
