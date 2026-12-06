@@ -257,3 +257,12 @@ Sau khi sửa: code chỉ đổi CSS ở bước 13, lần chạy toàn bộ tes
 
 ### Vòng 2
 Đọc lại `chay.sh`, `ung-dung.js` (quyền, 403/404), `luong-theo-mat.js` (dừng, khởi động lại), `cong.js` (mất kết nối, lỗi bộ theo mặt), và chạy lại script bấm thử trên bản sao sạch: không tìm thêm lỗi mới.
+
+## V2 - Giai đoạn 10: Đóng gói — XONG
+- **Gói:** `facegreet-hoan-thien.zip` ở thư mục gốc repo, tạo bằng `git archive` từ nhánh `hoan-thien`, tự kiểm không có file cấm. `chay.sh` quyền 755.
+- **Danh sách xóa:** `XOA_TRUOC_KHI_GIAI_NEN.txt` có thêm các trang `.html` của vòng 1.
+- **Kiểm tra theo H4:** `docs/bang_chung/kiem_tra_goi.md`. Thư mục có dấu cách và chữ có dấu, các bước:
+  - Lấy repo main, giả lập `.venv` cũ, dữ liệu cũ và trang vòng 1.
+  - Giải nén đè, chạy đúng lệnh xóa trong file.
+  - `./chay.sh` lần 1 rồi lần 2.
+  - Bấm các luồng: chào nhân viên, người lạ vào hàng chờ, cho vào, gọi bảo vệ, trái quyền, CSV, sao lưu, khôi phục, đăng xuất, 6 mục quản trị.
