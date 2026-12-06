@@ -190,6 +190,22 @@ class BoNhanDien:
             m['chat_luong'] = chat_luong(can, m['box'])
         return [m for m in mats if m.get('vector') is not None]
 
+    def phan_tich_anh_cat(self, anh):
+        """Phân tích ảnh mặt đã cắt sẵn ở trình duyệt (luồng theo mặt gửi lên, mặt cần nhận diện nằm giữa ảnh).
+
+        Trả về (mặt chính, danh sách khung các mặt khác trong ảnh). Mặt chính là mặt gần tâm ảnh nhất;
+        các mặt khác là người không liên quan, sẽ bị làm mờ nếu ảnh được lưu."""
+        mats = self.phan_tich(anh, so_mat_toi_da=4)
+        if not mats:
+            return None, []
+        H, W = anh.shape[:2]
+
+        def xa_tam(m):
+            x, y, w, h = m['box']
+            return (x + w / 2 - W / 2) ** 2 + (y + h / 2 - H / 2) ** 2
+        mats.sort(key=xa_tam)
+        return mats[0], [m['box'] for m in mats[1:]]
+
     def anh_mat(self, anh, box, cao=160):
         """Cắt ảnh khuôn mặt có lề để lưu làm ảnh hồ sơ / ảnh người lạ."""
         x, y, w, h = box
@@ -201,6 +217,31 @@ class BoNhanDien:
             cat = anh
         ti_le = cao / cat.shape[0]
         return cv2.resize(cat, (max(1, int(cat.shape[1] * ti_le)), cao))
+
+
+def thu_nho(anh, canh_dai_nhat):
+    h, w = anh.shape[:2]
+    tl = canh_dai_nhat / max(h, w)
+    return cv2.resize(anh, (round(w * tl), round(h * tl)), interpolation=cv2.INTER_AREA) if tl < 1 else anh
+
+
+def lam_mo_mat(anh, cac_box, he_so=1.7):
+    """Làm mờ mạnh các khuôn mặt không liên quan (quyền riêng tư) trước khi lưu ảnh: cả vùng đầu (rộng gấp
+    he_so lần khung mặt) bị khảm thô rồi làm nhòe, không còn nhận ra người. Trả về ảnh mới."""
+    ra = anh.copy()
+    H, W = ra.shape[:2]
+    for x, y, w, h in cac_box:
+        cx, cy = x + w / 2, y + h / 2
+        r = max(w, h) * he_so / 2
+        x0, y0 = int(max(0, cx - r)), int(max(0, cy - r))
+        x1, y1 = int(min(W, cx + r)), int(min(H, cy + r))
+        if x1 - x0 < 2 or y1 - y0 < 2:
+            continue
+        vung = ra[y0:y1, x0:x1]
+        tho = cv2.resize(vung, (5, 5), interpolation=cv2.INTER_AREA)
+        ra[y0:y1, x0:x1] = cv2.GaussianBlur(cv2.resize(tho, (x1 - x0, y1 - y0), interpolation=cv2.INTER_LINEAR),
+                                            (0, 0), max(2.0, r / 6))
+    return ra
 
 
 def chat_luong(anh_112, box):

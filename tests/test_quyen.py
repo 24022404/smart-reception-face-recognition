@@ -8,9 +8,11 @@ CHI_QUAN_TRI = [
     ('get', '/api/ra_vao.csv'), ('get', '/api/thong_ke'), ('get', '/api/cai_dat'), ('patch', '/api/cai_dat'),
     ('get', '/api/sao_luu'), ('post', '/api/khoi_phuc'), ('post', '/api/nguoi_la/1/dang_ky'),
 ]
-CA_HAI = [('post', '/api/cong/khung'), ('get', '/api/cong/trang_thai'), ('get', '/api/nguoi_la'),
+CA_HAI = [('post', '/api/cong/nhan_dien?vet=1'), ('post', '/api/cong/vet'), ('post', '/api/cong/nhap_ma'),
+          ('post', '/api/cong/goi_bao_ve'), ('get', '/api/cong/trang_thai'), ('get', '/api/nguoi_la'),
           ('get', '/api/nguoi_la/1/anh'), ('post', '/api/nguoi_la/1/cho_vao'), ('post', '/api/nguoi_la/1/tu_choi'),
-          ('get', '/api/camera_gia'), ('get', '/api/camera_gia/nhan_vien/0'),
+          ('get', '/api/yeu_cau'), ('get', '/api/yeu_cau/1/anh'), ('post', '/api/yeu_cau/1/mo_cua'),
+          ('get', '/api/camera_gia'), ('get', '/api/camera_gia/anh/nv01'),
           ('post', '/api/dang_xuat')]
 
 

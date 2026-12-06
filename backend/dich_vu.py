@@ -9,7 +9,8 @@ from datetime import datetime, timedelta
 
 import numpy as np
 
-from .nhan_dien import LoiAnh, giai_ma_anh, kiem_tra_anh_dang_ky, ma_hoa_jpeg
+from .bat_thuong import LuatBatThuong
+from .nhan_dien import LoiAnh, giai_ma_anh, kiem_tra_anh_dang_ky, lam_mo_mat, ma_hoa_jpeg, thu_nho
 
 log = logging.getLogger('facegreet.dich_vu')
 
@@ -17,6 +18,10 @@ GOC_CHUP = {'thang': 'Nhìn thẳng', 'trai': 'Quay sang trái', 'phai': 'Quay s
             'tren': 'Hơi ngẩng lên', 'duoi': 'Hơi cúi xuống'}
 LOAI_RA_VAO = {'nhan_vien': 'Nhân viên', 'khach_duoc_duyet': 'Khách được duyệt',
                'tu_choi': 'Bị từ chối', 'gia_mao': 'Giả mạo'}
+LOAI_YEU_CAU = {'tin_cay_thap': 'Cần duyệt mở cửa', 'nhap_ma': 'Nhập mã nhân viên', 'goi_bao_ve': 'Gọi bảo vệ',
+               'di_kem': 'Cảnh báo đi kèm', 'lang_vang': 'Cảnh báo lảng vảng'}
+TRANG_THAI_YEU_CAU = {'cho_xu_ly': 'Chờ xử lý', 'da_mo_cua': 'Đã mở cửa', 'tu_choi': 'Đã từ chối', 'da_xu_ly': 'Đã xử lý'}
+TEN_HANH_DONG_YC = {'mo_cua': 'mở cửa', 'tu_choi': 'từ chối', 'da_xu_ly': 'đã xử lý'}
 TRANG_THAI_NGUOI_LA = {'cho_duyet': 'Chờ duyệt', 'cho_vao': 'Đã cho vào', 'tu_choi': 'Đã từ chối',
                        'da_dang_ky': 'Đã đăng ký nhân viên'}
 
@@ -27,8 +32,11 @@ CAI_DAT = {
     'so_khung_xac_nhan': (int, 3, 1, 10, 'Số khung hình liên tiếp để kết luận'),
     'phut_chong_lap': (int, 5, 1, 240, 'Không ghi lặp cùng người trong (phút)'),
     'ngay_giu_anh_nguoi_la': (int, 7, 1, 365, 'Số ngày giữ ảnh người lạ'),
+    'nguong_tu_mo_cua': (float, 0.55, 0.30, 0.95, 'Độ giống tối thiểu để tự mở cửa (thấp hơn: bảo vệ duyệt)'),
+    'giay_lang_vang': (int, 20, 5, 600, 'Cảnh báo lảng vảng sau (giây)'),
+    'giay_di_kem': (int, 4, 1, 30, 'Khoảng thời gian xét đi kèm (giây)'),
 }
-GIAY_MAT_DAU = 2.5          # vết mặt không thấy lại sau ngần này giây thì bỏ
+GIAY_QUEN_VET = 30          # vết mặt không gửi ảnh lại sau ngần này giây thì quên kết quả bỏ phiếu
 GIAY_MAT_CAMERA = 10        # không nhận khung nào trong ngần này giây -> báo mất camera
 PHUT_GOP_NGUOI_LA = 60      # cùng người lạ quay lại trong khoảng này -> gộp, không tạo mục mới
 
@@ -64,15 +72,6 @@ def loi_chao(nv, luc=None):
     return f'Chào {buoi}, {nv["ho_ten"]}!'
 
 
-def _iou(a, b):
-    ax, ay, aw, ah = a
-    bx, by, bw, bh = b
-    rx, ry = max(0, min(ax + aw, bx + bw) - max(ax, bx)), max(0, min(ay + ah, by + bh) - max(ay, by))
-    giao = rx * ry
-    hop = aw * ah + bw * bh - giao
-    return giao / hop if hop > 0 else 0.0
-
-
 class DichVu:
     def __init__(self, cau_hinh, csdl, bo_ma_hoa, bo_nhan_dien, tram_phat):
         self.ch = cau_hinh
@@ -82,7 +81,8 @@ class DichVu:
         self.tram = tram_phat
         self._khoa_danh_ba = threading.Lock()
         self._khoa_cong = threading.Lock()
-        self._vet = {}            # mã máy cổng -> danh sách vết mặt
+        self._vet = {}            # mã máy cổng -> {mã vết: phiếu bầu nhận diện}
+        self._luat_may = {}       # mã máy cổng -> luật bất thường
         self._lan_cuoi_khung = {}  # mã máy cổng -> thời điểm nhận khung gần nhất
         self._mat_ma_tran = np.zeros((0, 512), np.float32)
         self._mat_chu = np.zeros(0, np.int64)
@@ -312,49 +312,44 @@ class DichVu:
         self.nap_danh_ba()
         return self.lay_nhan_vien(nid)
 
-    # ================= cổng: xử lý khung hình =================
-    def xu_ly_khung(self, may, du_lieu_anh):
+    # ================= cổng: luồng nhận diện (ảnh mặt đã cắt, gắn với mã vết của trình duyệt) =================
+    def nhan_dien_vet(self, may, vet_id, du_lieu_anh):
+        """Nhận diện MỘT mặt: ảnh do luồng theo mặt ở trình duyệt cắt quanh vết `vet_id`.
+
+        Kết luận cần `so_khung_xac_nhan` lần liên tiếp giống nhau của CÙNG vết. Kết quả trả về gắn vào vết
+        bằng mã vết; khung trên màn hình do trình duyệt tự vẽ, không chờ kết quả này."""
         try:
             anh = giai_ma_anh(du_lieu_anh)
         except LoiAnh as loi:
             raise LoiNghiepVu(str(loi), 400)
-        self._lan_cuoi_khung[may] = time.time()
-        mats = self.nd.phan_tich(anh)
-        cd = self._cai_dat
         bay = time.time()
-        ket_qua = []
+        self._lan_cuoi_khung[may] = bay
+        m, mat_khac = self.nd.phan_tich_anh_cat(anh)
+        if m is None:
+            return {'vet': vet_id, 'trang_thai': 'khong_thay_mat'}
+        cd = self._cai_dat
         with self._khoa_cong:
-            vet = [v for v in self._vet.get(may, []) if bay - v['luc'] < GIAY_MAT_DAU]
-            da_dung = set()
-            for m in mats:
-                tot, chon = 0.3, None
-                for i, v in enumerate(vet):
-                    if i not in da_dung and _iou(v['box'], m['box']) > tot:
-                        tot, chon = _iou(v['box'], m['box']), i
-                if chon is None:
-                    vet.append({'box': m['box'], 'phieu': [], 'luc': bay, 'ket_luan': None, 'thong_tin': None})
-                    chon = len(vet) - 1
-                da_dung.add(chon)
-                v = vet[chon]
-                v['box'], v['luc'] = m['box'], bay
-                nid, d = self.so_khop(m['vector'])
-                if m['diem_that'] < cd['nguong_that']:
-                    phieu = 'gia'
-                elif nid is not None and d < cd['nguong_nhan_dien']:
-                    phieu = nid
-                else:
-                    phieu = 'la'
-                v['phieu'] = (v['phieu'] + [phieu])[-cd['so_khung_xac_nhan']:]
-                if (len(v['phieu']) == cd['so_khung_xac_nhan'] and len(set(v['phieu'])) == 1
-                        and v['ket_luan'] != phieu):
-                    v['ket_luan'] = phieu
-                    v['thong_tin'] = self._ket_luan(phieu, m, anh, d)
-                ket_qua.append(self._mo_ta_mat(m, v, phieu, d))
-            self._vet[may] = vet
-        return {'mat': ket_qua, 'kich_thuoc': [int(anh.shape[1]), int(anh.shape[0])]}
+            ds = self._vet.setdefault(may, {})
+            for k in [k for k, v in ds.items() if bay - v['luc'] > GIAY_QUEN_VET]:
+                del ds[k]
+            v = ds.setdefault(vet_id, {'phieu': [], 'ket_luan': None, 'thong_tin': None, 'luc': bay})
+            v['luc'] = bay
+            nid, d = self.so_khop(m['vector'])
+            if m['diem_that'] < cd['nguong_that']:
+                phieu = 'gia'
+            elif nid is not None and d < cd['nguong_nhan_dien']:
+                phieu = nid
+            else:
+                phieu = 'la'
+            v['phieu'] = (v['phieu'] + [phieu])[-cd['so_khung_xac_nhan']:]
+            if (len(v['phieu']) == cd['so_khung_xac_nhan'] and len(set(v['phieu'])) == 1
+                    and v['ket_luan'] != phieu):
+                v['ket_luan'] = phieu
+                v['thong_tin'] = self._ket_luan(may, vet_id, phieu, m, anh, mat_khac, d)
+            return {'vet': vet_id, **self._mo_ta_mat(m, v, phieu, d)}
 
     def _mo_ta_mat(self, m, v, phieu, d):
-        ra = {'box': [round(x, 1) for x in m['box']], 'diem_that': round(m['diem_that'], 3)}
+        ra = {'diem_that': round(m['diem_that'], 3)}
         if v['ket_luan'] is None or v['ket_luan'] != phieu:
             ra['trang_thai'] = 'dang_xac_minh'
             ra['tien_do'] = sum(1 for p in v['phieu'] if p == phieu)
@@ -365,26 +360,154 @@ class DichVu:
             ra['do_giong'] = round(1 - d, 3)
         return ra
 
-    def _ket_luan(self, phieu, m, anh, d):
+    def _ket_luan(self, may, vet_id, phieu, m, anh, mat_khac, d):
+        luat = self._luat(may)
+        bay = time.time()
         if phieu == 'gia':
+            luat.danh_dau(vet_id, 'gia_mao', bay)
             self.ghi_ra_vao('gia_mao', ten='Không xác định', diem_that=m['diem_that'],
                             ghi_chu=f'Nghi là {m["kieu_gia"]}')
             self.tram.phat('gia_mao', {'kieu': m['kieu_gia'], 'luc': chuoi_tg()})
             return {'trang_thai': 'gia_mao', 'thong_bao': f'Phát hiện giả mạo: {m["kieu_gia"]}'}
         if phieu == 'la':
-            nl = self._ghi_nguoi_la(m, anh)
+            luat.danh_dau(vet_id, 'nguoi_la', bay)
+            nl = self._ghi_nguoi_la(m, anh, mat_khac)
             return {'trang_thai': 'nguoi_la', 'nguoi_la_id': nl['id'], 'trang_thai_duyet': nl['trang_thai'],
                     'thong_bao': 'Chưa nhận ra. Vui lòng chờ bảo vệ xác nhận.'}
         nv = self._nhan_vien.get(phieu)
         if nv is None:
             return {'trang_thai': 'nguoi_la', 'thong_bao': 'Chưa nhận ra.'}
         chao = loi_chao(nv)
-        moi = self._ghi_den(nv, 1 - d, m['diem_that'])
-        if moi:
-            self.tram.phat('chao', {'nhan_vien_id': nv['id'], 'ho_ten': nv['ho_ten'], 'loi_chao': chao,
-                                    'luc': chuoi_tg()})
-        return {'trang_thai': 'nhan_ra', 'nhan_vien_id': nv['id'], 'ho_ten': nv['ho_ten'],
-                'danh_xung': nv['danh_xung'], 'loi_chao': chao, 'da_ghi': moi}
+        do_giong = 1 - d
+        ra = {'trang_thai': 'nhan_ra', 'nhan_vien_id': nv['id'], 'ho_ten': nv['ho_ten'],
+              'danh_xung': nv['danh_xung'], 'loi_chao': chao}
+        # Chính sách mở cửa: chỉ TỰ mở khi danh tính rõ ràng (độ giống vượt ngưỡng mở cửa, chặt hơn ngưỡng
+        # nhận diện) và là người thật. Còn lại: chào nhưng chờ bảo vệ duyệt mở cửa.
+        if do_giong >= self._cai_dat['nguong_tu_mo_cua'] and m['diem_that'] >= self._cai_dat['nguong_that']:
+            moi = self._ghi_den(nv, do_giong, m['diem_that'])
+            luat.xac_thuc(vet_id, nv['ho_ten'], bay)
+            if moi:
+                self.tram.phat('chao', {'nhan_vien_id': nv['id'], 'ho_ten': nv['ho_ten'], 'loi_chao': chao,
+                                        'luc': chuoi_tg()})
+            return {**ra, 'cua': 'mo', 'da_ghi': moi}
+        luat.danh_dau(vet_id, 'nhan_vien', bay)
+        anh_luu = ma_hoa_jpeg(thu_nho(lam_mo_mat(anh, mat_khac), 320))
+        yc = self._tao_yeu_cau('tin_cay_thap', may, nhan_vien_id=nv['id'], ten=nv['ho_ten'], do_giong=do_giong,
+                               anh=anh_luu, noi_dung=f'Nhận ra {nv["ho_ten"]} nhưng độ giống {do_giong:.2f} thấp hơn '
+                                                     f'ngưỡng tự mở cửa {self._cai_dat["nguong_tu_mo_cua"]:.2f}.')
+        return {**ra, 'cua': 'cho_bao_ve', 'yeu_cau_id': yc['id'], 'da_ghi': False,
+                'thong_bao': 'Độ tin cậy chưa đủ để tự mở cửa. Bảo vệ sẽ xác nhận.'}
+
+    def _luat(self, may):
+        luat = self._luat_may.get(may)
+        if luat is None:
+            luat = self._luat_may[may] = LuatBatThuong()
+        luat.dat_nguong(self._cai_dat['giay_lang_vang'], self._cai_dat['giay_di_kem'])
+        return luat
+
+    def cap_nhat_vet(self, may, ds_vet_id):
+        """Luồng theo mặt báo các vết đang thấy (định kỳ). Áp luật bất thường, sinh cảnh báo cho bảo vệ."""
+        bay = time.time()
+        self._lan_cuoi_khung[may] = bay
+        with self._khoa_cong:
+            canh_bao = self._luat(may).cap_nhat(ds_vet_id, bay)
+        ra = [self._tao_yeu_cau(c['loai'], may, noi_dung=c['noi_dung']) for c in canh_bao]
+        return {'canh_bao': ra}
+
+    # ================= yêu cầu mở cửa và cảnh báo cho bảo vệ =================
+    def _tao_yeu_cau(self, loai, may, nhan_vien_id=None, ten='', noi_dung='', do_giong=None, anh=None):
+        with self.csdl.ket_noi(ghi=True) as kn:
+            yid = kn.execute('INSERT INTO yeu_cau (loai, may, nhan_vien_id, ten_hien_thi, noi_dung, do_giong, anh_ma_hoa, luc) '
+                             'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                             (loai, may, nhan_vien_id, ten, noi_dung, None if do_giong is None else round(do_giong, 3),
+                              None if anh is None else self.mh.ma(anh), chuoi_tg())).lastrowid
+        log.info('Yêu cầu/cảnh báo #%s loại %s ở %s', yid, loai, may)
+        yc = self.lay_yeu_cau(yid)
+        self.tram.phat('yeu_cau', yc)
+        return yc
+
+    _COT_YC = ('id, loai, trang_thai, may, nhan_vien_id, ten_hien_thi, noi_dung, do_giong, anh_ma_hoa IS NOT NULL AS co_anh, '
+               'luc, nguoi_xu_ly, thoi_diem_xu_ly')
+
+    @staticmethod
+    def _yc_ra_ngoai(r):
+        d = dict(r)
+        d['co_anh'] = d['co_anh'] == 1
+        d['ten_loai'] = LOAI_YEU_CAU[d['loai']]
+        d['ten_trang_thai'] = TRANG_THAI_YEU_CAU[d['trang_thai']]
+        d['la_canh_bao'] = d['loai'] in ('di_kem', 'lang_vang')
+        d['may'] = d['may'].split(':', 1)[-1]
+        return d
+
+    def lay_yeu_cau(self, yid):
+        with self.csdl.ket_noi() as kn:
+            r = kn.execute(f'SELECT {self._COT_YC} FROM yeu_cau WHERE id = ?', (yid,)).fetchone()
+        if r is None:
+            raise LoiNghiepVu('Không tìm thấy yêu cầu này.', 404)
+        return self._yc_ra_ngoai(r)
+
+    def ds_yeu_cau(self, trang_thai='cho_xu_ly', gioi_han=100):
+        if trang_thai not in ('cho_xu_ly', 'da_xu_ly_het'):
+            raise LoiNghiepVu('Trạng thái lọc không hợp lệ (cho_xu_ly hoặc da_xu_ly_het).', 422)
+        dk = "trang_thai = 'cho_xu_ly'" if trang_thai == 'cho_xu_ly' else "trang_thai != 'cho_xu_ly'"
+        with self.csdl.ket_noi() as kn:
+            hang = kn.execute(f'SELECT {self._COT_YC} FROM yeu_cau WHERE {dk} ORDER BY luc DESC, id DESC LIMIT ?',
+                              (gioi_han,)).fetchall()
+            so = kn.execute("SELECT COUNT(*) FROM yeu_cau WHERE trang_thai = 'cho_xu_ly'").fetchone()[0]
+        return {'muc': [self._yc_ra_ngoai(r) for r in hang], 'so_cho_xu_ly': so}
+
+    def anh_yeu_cau(self, yid):
+        with self.csdl.ket_noi() as kn:
+            r = kn.execute('SELECT anh_ma_hoa FROM yeu_cau WHERE id = ?', (yid,)).fetchone()
+        if r is None:
+            raise LoiNghiepVu('Không tìm thấy yêu cầu này.', 404)
+        if r['anh_ma_hoa'] is None:
+            raise LoiNghiepVu('Yêu cầu này không có ảnh.', 404)
+        return self.mh.giai(r['anh_ma_hoa'])
+
+    def xu_ly_yeu_cau(self, yid, hanh_dong, nguoi):
+        yc = self.lay_yeu_cau(yid)
+        hop_le = ('mo_cua', 'tu_choi') if yc['loai'] in ('tin_cay_thap', 'nhap_ma') else ('da_xu_ly',)
+        if hanh_dong not in hop_le:
+            raise LoiNghiepVu(f'Yêu cầu loại "{yc["ten_loai"]}" chỉ nhận: ' +
+                              ', '.join(TEN_HANH_DONG_YC[h] for h in hop_le) + '.', 422)
+        trang_thai = {'mo_cua': 'da_mo_cua', 'tu_choi': 'tu_choi', 'da_xu_ly': 'da_xu_ly'}[hanh_dong]
+        with self.csdl.ket_noi(ghi=True) as kn:
+            n = kn.execute("UPDATE yeu_cau SET trang_thai = ?, nguoi_xu_ly = ?, thoi_diem_xu_ly = ? "
+                           "WHERE id = ? AND trang_thai = 'cho_xu_ly'", (trang_thai, nguoi, chuoi_tg(), yid)).rowcount
+        if n == 0:
+            raise LoiNghiepVu(f'Yêu cầu này đã được xử lý ({yc["ten_trang_thai"].lower()}) bởi {yc["nguoi_xu_ly"]} '
+                              f'lúc {yc["thoi_diem_xu_ly"]}.', 409)
+        if hanh_dong == 'mo_cua' and yc['nhan_vien_id']:
+            nv = self._nhan_vien.get(yc['nhan_vien_id'])
+            if nv:
+                cach = 'nhập mã nhân viên' if yc['loai'] == 'nhap_ma' else 'độ tin cậy nhận diện thấp'
+                with self.csdl.ket_noi(ghi=True) as kn:
+                    kn.execute('INSERT INTO ra_vao (thoi_diem, loai, nhan_vien_id, ten_hien_thi, do_giong, ghi_chu) '
+                               "VALUES (?, 'nhan_vien', ?, ?, ?, ?)",
+                               (chuoi_tg(), nv['id'], nv['ho_ten'], yc['do_giong'], f'Bảo vệ {nguoi} duyệt mở cửa ({cach})'))
+        log.info('%s xử lý yêu cầu #%s: %s', nguoi, yid, hanh_dong)
+        yc = self.lay_yeu_cau(yid)
+        self.tram.phat('yeu_cau', yc)
+        return yc
+
+    def nhap_ma_nhan_vien(self, may, ma_nv):
+        """Phương án dự phòng khi nhận diện thất bại: người ở cổng nhập mã nhân viên. Mã KHÔNG đủ để mở cửa
+        (ai cũng có thể biết mã của người khác), nên chỉ tạo yêu cầu để bảo vệ đối chiếu và duyệt."""
+        ma_nv = ' '.join((ma_nv or '').split())
+        if not ma_nv or len(ma_nv) > 20:
+            raise LoiNghiepVu('Nhập mã nhân viên (tối đa 20 ký tự).', 422)
+        with self.csdl.ket_noi() as kn:
+            r = kn.execute('SELECT id, ho_ten, dang_hoat_dong FROM nhan_vien WHERE ma_nv = ?', (ma_nv,)).fetchone()
+        if r is None:
+            raise LoiNghiepVu(f'Không có nhân viên mã "{ma_nv}". Kiểm tra lại mã hoặc bấm "Gọi bảo vệ".', 404)
+        if not r['dang_hoat_dong']:
+            raise LoiNghiepVu('Mã nhân viên này đang bị tạm khóa. Bấm "Gọi bảo vệ" để được hỗ trợ.', 409)
+        return self._tao_yeu_cau('nhap_ma', may, nhan_vien_id=r['id'], ten=r['ho_ten'],
+                                 noi_dung=f'Người ở cổng nhập mã {ma_nv} ({r["ho_ten"]}). Đối chiếu mặt trước khi mở cửa.')
+
+    def goi_bao_ve(self, may):
+        return self._tao_yeu_cau('goi_bao_ve', may, noi_dung='Người ở cổng bấm "Gọi bảo vệ".')
 
     def _ghi_den(self, nv, do_giong, diem_that):
         tu = chuoi_tg(bay_gio() - timedelta(minutes=self._cai_dat['phut_chong_lap']))
@@ -410,7 +533,7 @@ class DichVu:
                 for k, t in sorted(self._lan_cuoi_khung.items())]
 
     # ================= người lạ =================
-    def _ghi_nguoi_la(self, m, anh):
+    def _ghi_nguoi_la(self, m, anh, mat_khac=()):
         tu = chuoi_tg(bay_gio() - timedelta(minutes=PHUT_GOP_NGUOI_LA))
         nguong = self._cai_dat['nguong_nhan_dien']
         with self.csdl.ket_noi() as kn:
@@ -427,7 +550,8 @@ class DichVu:
             nl = self.lay_nguoi_la(chon)
             self.tram.phat('nguoi_la', nl)
             return nl
-        anh_mat = ma_hoa_jpeg(self.nd.anh_mat(anh, m['box']))
+        # lưu cả ảnh cắt (có bối cảnh cho bảo vệ); mặt người không liên quan bị làm mờ trước khi lưu
+        anh_mat = ma_hoa_jpeg(thu_nho(lam_mo_mat(anh, mat_khac), 320))
         with self.csdl.ket_noi(ghi=True) as kn:
             nid = kn.execute('INSERT INTO nguoi_la (anh_ma_hoa, vector_ma_hoa, diem_that, lan_dau, lan_cuoi) '
                              'VALUES (?, ?, ?, ?, ?)', (self.mh.ma(anh_mat), self.mh.ma_vector(m['vector']),

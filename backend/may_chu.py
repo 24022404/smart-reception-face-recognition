@@ -24,6 +24,7 @@ from .csdl import CoSoDuLieu, CsdlBan
 from .dich_vu import GOC_CHUP, DichVu, LoiNghiepVu
 from .ma_hoa import BoMaHoa, LoiGiaiMa
 from .nhan_dien import BoNhanDien, LoiMoHinh
+from .xu_ly_nen import BoQua, HangDoiMoiNhat
 from .thoi_gian_thuc import TramPhat
 
 log = logging.getLogger('facegreet.may_chu')
@@ -73,13 +74,38 @@ class SuaCaiDat(BaseModel):
     so_khung_xac_nhan: Optional[Union[StrictInt, StrictFloat]] = None
     phut_chong_lap: Optional[Union[StrictInt, StrictFloat]] = None
     ngay_giu_anh_nguoi_la: Optional[Union[StrictInt, StrictFloat]] = None
+    nguong_tu_mo_cua: Optional[Union[StrictInt, StrictFloat]] = None
+    giay_lang_vang: Optional[Union[StrictInt, StrictFloat]] = None
+    giay_di_kem: Optional[Union[StrictInt, StrictFloat]] = None
+
+
+MA_MAY = r'^[A-Za-z0-9_-]{1,40}$'
+
+
+class VaoVet(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    may: str = Field(pattern=MA_MAY)
+    vet: list[StrictInt] = Field(max_length=20)
+
+
+class VaoNhapMa(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    may: str = Field(pattern=MA_MAY)
+    ma_nv: str = Field(min_length=1, max_length=20)
+
+
+class VaoGoiBaoVe(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    may: str = Field(pattern=MA_MAY)
 
 
 TEN_TRUONG = {'ten_dang_nhap': 'Tên đăng nhập', 'mat_khau': 'Mật khẩu', 'ma_nv': 'Mã nhân viên', 'ho_ten': 'Họ tên',
               'danh_xung': 'Danh xưng', 'phong_ban': 'Phòng ban', 'dang_hoat_dong': 'Trạng thái hoạt động',
               'nguong_nhan_dien': 'Ngưỡng nhận diện', 'nguong_that': 'Ngưỡng người thật',
               'so_khung_xac_nhan': 'Số khung xác nhận', 'phut_chong_lap': 'Số phút chống lặp',
-              'ngay_giu_anh_nguoi_la': 'Số ngày giữ ảnh', 'trang': 'Trang', 'may': 'Mã máy cổng'}
+              'ngay_giu_anh_nguoi_la': 'Số ngày giữ ảnh', 'trang': 'Trang', 'may': 'Mã máy cổng',
+              'nguong_tu_mo_cua': 'Ngưỡng tự mở cửa', 'giay_lang_vang': 'Số giây lảng vảng',
+              'giay_di_kem': 'Số giây xét đi kèm', 'vet': 'Danh sách vết mặt'}
 
 
 def _dich_loi_kiem_tra(loi):
@@ -106,6 +132,12 @@ def _dich_loi_kiem_tra(loi):
             cau.append('Dữ liệu gửi lên không phải JSON hợp lệ.')
         elif kieu in ('model_attributes_type', 'dict_type'):
             cau.append('Dữ liệu gửi lên phải là một đối tượng JSON.')
+        elif kieu == 'string_pattern_mismatch':
+            cau.append(f'{truong} chỉ gồm chữ, số, dấu - và _ (tối đa 40 ký tự).')
+        elif kieu == 'too_long':
+            cau.append(f'{truong} có quá nhiều phần tử.')
+        elif kieu == 'list_type':
+            cau.append(f'{truong} phải là một danh sách.')
         elif kieu == 'literal_error':
             cau.append(f'{truong} không hợp lệ.')
         else:
@@ -123,6 +155,7 @@ def tao_ung_dung(ch: CauHinh = None, nap_mo_hinh=True):
     dv = DichVu(ch, csdl, bo_ma_hoa, bo_nhan_dien, tram)
     dv.nap_lai()
     phien = QuanLyPhien(csdl, ch)
+    hang_doi = HangDoiMoiNhat()
     dung = threading.Event()
 
     def viec_dinh_ky():
@@ -142,11 +175,13 @@ def tao_ung_dung(ch: CauHinh = None, nap_mo_hinh=True):
         threading.Thread(target=viec_dinh_ky, name='dinh-ky', daemon=True).start()
         yield
         dung.set()
+        hang_doi.dung()
 
     app = FastAPI(title='FaceGreet', version=PHIEN_BAN, lifespan=vong_doi, docs_url=None, redoc_url=None,
                   openapi_url='/api/openapi.json')
     app.state.ch, app.state.csdl, app.state.dv, app.state.phien = ch, csdl, dv, phien
     app.state.nhan_dien, app.state.ma_hoa, app.state.tram = bo_nhan_dien, bo_ma_hoa, tram
+    app.state.hang_doi = hang_doi
 
     # ---------------- lỗi -> JSON tiếng Việt ----------------
     def tra_loi(ma, thong_bao, **them):
@@ -212,7 +247,7 @@ def tao_ung_dung(ch: CauHinh = None, nap_mo_hinh=True):
         r.headers['Permissions-Policy'] = 'camera=(self), microphone=(), geolocation=()'
         r.headers['Content-Security-Policy'] = (
             "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; "
-            "script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; "
+            "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; "
             "frame-ancestors 'none'; form-action 'self'")
         return r
 
@@ -285,12 +320,48 @@ def tao_ung_dung(ch: CauHinh = None, nap_mo_hinh=True):
         return {'phien': phien.doc_phien(request.cookies.get(COOKIE))}
 
     # ---------------- cổng ----------------
-    @app.post('/api/cong/khung')
-    async def nhan_khung(request: Request, may: str = 'cong-chinh', nd=Depends(ca_hai)):
+    def kiem_may(may):
         if not (1 <= len(may) <= 40) or not all(c.isalnum() or c in '-_' for c in may):
             raise Loi('Mã máy cổng chỉ gồm chữ, số, dấu - và _ (tối đa 40 ký tự).', 422)
-        du_lieu = await doc_than(request, ch.khung_toi_da_kb * 1024, 'Khung hình')
-        return await asyncio.to_thread(dv.xu_ly_khung, f'{nd["ten_dang_nhap"]}:{may}', du_lieu)
+
+    @app.post('/api/cong/nhan_dien')
+    async def nhan_dien(request: Request, may: str = 'cong-chinh', vet: int = Query(ge=0, le=2 ** 31), nd=Depends(ca_hai)):
+        """Luồng nhận diện: nhận ẢNH MẶT ĐÃ CẮT của một vết, trả tên và độ tin cậy cho vết đó."""
+        kiem_may(may)
+        du_lieu = await doc_than(request, ch.khung_toi_da_kb * 1024, 'Ảnh mặt')
+        tuong_lai = hang_doi.gui(f'{nd["ten_dang_nhap"]}:{may}', dv.nhan_dien_vet,
+                                 f'{nd["ten_dang_nhap"]}:{may}', vet, du_lieu)
+        try:
+            return await asyncio.wrap_future(tuong_lai)
+        except BoQua:
+            return {'vet': vet, 'trang_thai': 'bo_qua'}
+
+    @app.post('/api/cong/vet')
+    def bao_vet(vao: VaoVet, nd=Depends(ca_hai)):
+        return dv.cap_nhat_vet(f'{nd["ten_dang_nhap"]}:{vao.may}', vao.vet)
+
+    @app.post('/api/cong/nhap_ma', status_code=201)
+    def nhap_ma(vao: VaoNhapMa, nd=Depends(ca_hai)):
+        return dv.nhap_ma_nhan_vien(f'{nd["ten_dang_nhap"]}:{vao.may}', vao.ma_nv)
+
+    @app.post('/api/cong/goi_bao_ve', status_code=201)
+    def goi_bao_ve(vao: VaoGoiBaoVe, nd=Depends(ca_hai)):
+        return dv.goi_bao_ve(f'{nd["ten_dang_nhap"]}:{vao.may}')
+
+    # ---------------- yêu cầu mở cửa và cảnh báo ----------------
+    @app.get('/api/yeu_cau')
+    def ds_yeu_cau(trang_thai: str = 'cho_xu_ly', nd=Depends(ca_hai)):
+        return dv.ds_yeu_cau(trang_thai)
+
+    @app.get('/api/yeu_cau/{yid}/anh')
+    def anh_yeu_cau(yid: int, nd=Depends(ca_hai)):
+        return Response(dv.anh_yeu_cau(yid), media_type='image/jpeg', headers={'Cache-Control': 'private, no-store'})
+
+    @app.post('/api/yeu_cau/{yid}/{hanh_dong}')
+    def xu_ly_yeu_cau(yid: int, hanh_dong: str, nd=Depends(ca_hai)):
+        if hanh_dong not in ('mo_cua', 'tu_choi', 'da_xu_ly'):
+            raise Loi('Hành động không hợp lệ (mo_cua, tu_choi hoặc da_xu_ly).', 404)
+        return dv.xu_ly_yeu_cau(yid, hanh_dong, nd['ten_dang_nhap'])
 
     @app.get('/api/cong/trang_thai')
     def trang_thai_cong(nd=Depends(ca_hai)):
@@ -403,12 +474,14 @@ def tao_ung_dung(ch: CauHinh = None, nap_mo_hinh=True):
     def ds_canh(nd=Depends(ca_hai)):
         return {'bat_buoc': ch.camera_gia, 'canh': camera_gia.danh_sach_canh()}
 
-    @app.get('/api/camera_gia/{canh}/{i}')
-    def khung_gia(canh: str, i: int, nd=Depends(ca_hai)):
-        if canh not in camera_gia.CANH or i < 0:
-            raise Loi('Không có cảnh mẫu này.', 404)
-        return Response(camera_gia.khung_jpeg(canh, i), media_type='image/jpeg',
-                        headers={'Cache-Control': 'private, max-age=3600'})
+    @app.get('/api/camera_gia/anh/{ten}')
+    def anh_mau(ten: str, nd=Depends(ca_hai)):
+        """Ảnh nhân vật DEMO (mặt tổng hợp, nền trong suốt) để trình duyệt tự dựng video camera giả."""
+        try:
+            png = camera_gia.anh_nhan_vat_png(ten)
+        except KeyError:
+            raise Loi('Không có ảnh mẫu này.', 404)
+        return Response(png, media_type='image/png', headers={'Cache-Control': 'private, max-age=3600'})
 
     # ---------------- WebSocket ----------------
     @app.websocket('/ws')

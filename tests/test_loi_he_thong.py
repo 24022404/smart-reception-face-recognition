@@ -32,7 +32,7 @@ def test_model_hong(tmp_path):
     app = ung_dung_voi_mo_hinh(tmp_path, lam_hong)
     assert app.state.nhan_dien.trang_thai == 'loi'
     c = dang_nhap(app, 'baove', 'baove123')
-    r = c.post('/api/cong/khung', content=khung('nhan_vien', 20), headers=JPEG)
+    r = c.post('/api/cong/nhan_dien?vet=1', content=khung('nhan_vien', 20), headers=JPEG)
     assert r.status_code == 503 and 'bị hỏng' in r.json()['loi'] and 'model_tinh_chinh.onnx' in r.json()['loi']
     sk = TestClient(app, base_url=DIA_CHI).get('/api/suc_khoe').json()
     assert sk['mo_hinh']['trang_thai'] == 'loi' and sk['mo_hinh']['loi']
@@ -53,7 +53,7 @@ def test_model_dang_nap(tmp_path):
     app = tao_ung_dung(ch, nap_mo_hinh=False)          # chưa gọi nap()
     tao_tai_khoan_demo(app.state.csdl, ch)
     c = dang_nhap(app, 'baove', 'baove123')
-    r = c.post('/api/cong/khung', content=khung('trong', 0), headers=JPEG)
+    r = c.post('/api/cong/nhan_dien?vet=1', content=khung('trong', 0), headers=JPEG)
     assert r.status_code == 503 and 'đang nạp' in r.json()['loi']
 
 
@@ -82,13 +82,32 @@ def test_csdl_bi_khoa_khi_dang_nhap(ung_dung, an_danh):
 
 def test_migration_chay_mot_lan(tmp_path):
     csdl = CoSoDuLieu(tmp_path / 'a.db')
-    assert csdl.migrate() == ['0001_khoi_tao.sql']
+    tat_ca = ['0001_khoi_tao.sql', '0002_yeu_cau_canh_bao.sql']
+    assert csdl.migrate() == tat_ca
     assert csdl.migrate() == []
-    assert csdl.phien_ban_luoc_do() == ['0001_khoi_tao.sql']
+    assert csdl.phien_ban_luoc_do() == tat_ca
     with csdl.ket_noi() as kn:
         bang = {r[0] for r in kn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
-        assert {'tai_khoan', 'phien', 'nhan_vien', 'khuon_mat', 'nguoi_la', 'ra_vao', 'cai_dat'} <= bang
+        assert {'tai_khoan', 'phien', 'nhan_vien', 'khuon_mat', 'nguoi_la', 'ra_vao', 'cai_dat', 'yeu_cau'} <= bang
         assert kn.execute('PRAGMA journal_mode').fetchone()[0] == 'wal'
+
+
+def test_csdl_cua_ban_truoc_duoc_nang_cap(tmp_path, monkeypatch):
+    """CSDL tạo bởi bản vòng 1 (chỉ có migration 0001) được thêm bảng mới khi chạy bản này, dữ liệu giữ nguyên."""
+    from backend import csdl as mod
+    tam = tmp_path / 'mig'
+    tam.mkdir()
+    (tam / '0001_khoi_tao.sql').write_bytes((mod.THU_MUC_MIGRATION / '0001_khoi_tao.sql').read_bytes())
+    monkeypatch.setattr(mod, 'THU_MUC_MIGRATION', tam)
+    csdl = CoSoDuLieu(tmp_path / 'cu.db')
+    csdl.migrate()
+    with csdl.ket_noi(ghi=True) as kn:
+        kn.execute("INSERT INTO nhan_vien (ma_nv, ho_ten, ngay_tao) VALUES ('A1', 'Lý An', '2026-01-01')")
+    monkeypatch.undo()
+    assert csdl.migrate() == ['0002_yeu_cau_canh_bao.sql']
+    with csdl.ket_noi() as kn:
+        assert kn.execute('SELECT ho_ten FROM nhan_vien').fetchone()[0] == 'Lý An'
+        assert kn.execute('SELECT COUNT(*) FROM yeu_cau').fetchone()[0] == 0
 
 
 def test_migration_loi_thi_khong_ghi_nua_voi(tmp_path, monkeypatch):
@@ -134,7 +153,9 @@ def test_websocket_nhan_su_kien_nguoi_la(ung_dung_demo, bao_ve):
 def test_camera_gia(bao_ve):
     ds = bao_ve.get('/api/camera_gia').json()
     assert {c['ma'] for c in ds['canh']} >= {'tong_hop', 'nhan_vien', 'nguoi_la', 'gia_mao', 'dang_ky'}
-    r = bao_ve.get('/api/camera_gia/tong_hop/3')
-    assert r.status_code == 200 and r.content[:2] == b'\xff\xd8'
-    assert bao_ve.get('/api/camera_gia/khong_co/0').status_code == 404
-    assert bao_ve.get('/api/camera_gia/tong_hop/-1').status_code == 404
+    assert {c['ma'] for c in ds['canh']} >= {'nhanh', 'di_kem', 'lang_vang'}
+    for ten in ('nv01', 'moi01_trai', 'dt_nv02'):
+        r = bao_ve.get(f'/api/camera_gia/anh/{ten}')
+        assert r.status_code == 200 and r.content[:4] == b'\x89PNG', ten
+    for ten in ('khong_co', 'nv01_nghieng', 'dt_x', '..%2Fbackend'):
+        assert bao_ve.get(f'/api/camera_gia/anh/{ten}').status_code == 404, ten

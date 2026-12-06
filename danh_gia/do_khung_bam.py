@@ -68,7 +68,7 @@ def khung_mat_mau():
     """Khung mặt (so với tâm ảnh mẫu, ở tỉ lệ 1) đo bằng YuNet trên chính ảnh mẫu."""
     tim = cv2.FaceDetectorYN.create('onnx', np.fromfile(str(GOC / 'mo_hinh/face_detection_yunet_2023mar.onnx'), np.uint8),
                                     np.array([], np.uint8), (RONG, CAO), 0.6)
-    anh = camera_gia._dan(camera_gia._nen().copy(), camera_gia._anh_mat('nv01'), 320, 240, 1.0)
+    anh = camera_gia._dan(camera_gia._nen().copy(), 'nv01', 320, 240, 1.0)
     _, kq = tim.detect(anh)
     x, y, w, h = kq[0][:4]
     return (float(x) - 320, float(y) - 240, float(w), float(h))
@@ -84,14 +84,13 @@ def ve_bit(anh, so):
 def tao_video(duong):
     dx, dy, dw, dh = khung_mat_mau()
     chuan = []
-    mat = camera_gia._anh_mat('nv01')
     with open(duong, 'wb') as f:
         f.write(f'YUV4MPEG2 W{RONG} H{CAO} F{FPS}:1 Ip A1:1 C420jpeg\n'.encode())
         for i in range(SO_KHUNG):
             cx, cy, tl, co, doan = quy_dao(i)
             anh = camera_gia._nen().copy()
             if co:
-                anh = camera_gia._dan(anh, mat, cx, cy, tl)
+                anh = camera_gia._dan(anh, 'nv01', cx, cy, tl)
                 chuan.append({'box': [cx + dx * tl, cy + dy * tl, dw * tl, dh * tl], 'doan': doan})
             else:
                 chuan.append({'box': None, 'doan': doan})

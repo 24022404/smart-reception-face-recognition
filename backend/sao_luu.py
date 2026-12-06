@@ -19,6 +19,7 @@ from .dich_vu import LoiNghiepVu
 log = logging.getLogger('facegreet.sao_luu')
 BANG_NGHIEP_VU = ('nhan_vien', 'khuon_mat', 'nguoi_la', 'ra_vao', 'cai_dat')
 BANG_GIU_LAI = ('tai_khoan', 'phien', 'dang_nhap_sai')
+BANG_DEM = BANG_NGHIEP_VU + ('yeu_cau',)     # yeu_cau có từ migration 0002; bản sao lưu cũ thiếu thì migrate sẽ tạo
 PHIEN_BAN_DINH_DANG = 1
 
 
@@ -35,7 +36,7 @@ def tao_sao_luu(csdl, bo_ma_hoa):
             dich.execute(f'DELETE FROM {bang}')
         dich.commit()
         dich.execute('VACUUM')
-        dem = {b: dich.execute(f'SELECT COUNT(*) FROM {b}').fetchone()[0] for b in BANG_NGHIEP_VU}
+        dem = {b: dich.execute(f'SELECT COUNT(*) FROM {b}').fetchone()[0] for b in BANG_DEM}
         luoc_do = [r[0] for r in dich.execute('SELECT ten FROM schema_migrations ORDER BY ten')]
         dich.close()
         thong_tin = {'ung_dung': 'FaceGreet', 'dinh_dang': PHIEN_BAN_DINH_DANG,
