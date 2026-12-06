@@ -205,4 +205,4 @@ tests/test_sao_luu.py::test_khoi_phuc_file_sai PASSED                    [ 98%]
 tests/test_sao_luu.py::test_khoi_phuc_file_qua_lon PASSED                [ 99%]
 tests/test_sao_luu.py::test_khoi_phuc_khac_khoa_ma_hoa PASSED            [100%]
 
-======================= 198 passed in 313.03s (0:05:13) ========================
+======================= 198 passed in 306.72s (0:05:06) ========================
