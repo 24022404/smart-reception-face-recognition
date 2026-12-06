@@ -12,7 +12,7 @@ const HUONG_DAN_GOC = {
   tren: 'Hơi ngẩng mặt lên.', duoi: 'Hơi cúi mặt xuống.',
 };
 const GOI_Y_CAI_DAT = {
-  nguong_nhan_dien: 'Khoảng cách tối đa (1 − cosin) để coi là cùng người. Nhỏ hơn: khắt khe hơn, ít nhận nhầm nhưng dễ không nhận ra. Giá trị 0.57 được chọn ở notebook 01.',
+  nguong_nhan_dien: 'Khoảng cách tối đa (1 − cosin) để coi là cùng người. Nhỏ hơn: khắt khe hơn, ít nhận nhầm nhưng dễ không nhận ra. Giá trị 0.57 được chọn trong notebook 01.ipynb.',
   nguong_that: 'Xác suất "người thật" tối thiểu. Lớn hơn: chặn ảnh giả chặt hơn nhưng dễ báo nhầm người thật khi thiếu sáng.',
   so_khung_xac_nhan: 'Phải thấy cùng một kết quả ở ngần này khung hình liên tiếp mới chào hoặc đưa vào hàng chờ.',
   phut_chong_lap: 'Cùng một nhân viên đi qua nhiều lần trong khoảng này chỉ ghi một lần.',

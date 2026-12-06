@@ -19,7 +19,7 @@
   background: rgba(12, 29, 51, .82); color: #fff; text-align: center; padding: var(--k-5); }
 .chan-camera { display: flex; align-items: center; justify-content: space-between; gap: var(--k-3); flex-wrap: wrap;
   padding: var(--k-3) var(--k-4) var(--k-4); }
-.thanh-gia { margin: 0 var(--k-4) var(--k-3); padding: var(--k-3); border-radius: var(--bo-nho); background: var(--canh-bao-nhat);
+.thanh-gia { grid-template-columns: minmax(0, 1fr); margin: 0 var(--k-4) var(--k-3); padding: var(--k-3); border-radius: var(--bo-nho); background: var(--canh-bao-nhat);
   color: #613400; font-size: var(--c-1); display: grid; gap: var(--k-2); }
 .khu-camera .the-dau { border-bottom: 0; }
 .hang-dieu-khien { display: flex; align-items: center; gap: var(--k-2); flex-wrap: wrap; }
@@ -43,7 +43,7 @@
 .so-dem { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--chinh); color: #fff;
   font-size: 11px; line-height: 18px; text-align: center; }
 .ds-nguoi-la { overflow-y: auto; max-height: 70vh; }
-@media (min-width: 1024px) { .ds-nguoi-la { max-height: none; flex: 1; min-height: 240px; } }
+@media (min-width: 1024px) { .ds-nguoi-la { max-height: max(240px, calc(100dvh - 430px)); flex: 1; min-height: 240px; } }
 .muc-nguoi-la { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: var(--k-3); padding: var(--k-4); border-bottom: 1px solid var(--vien); }
 .muc-nguoi-la:last-child { border-bottom: 0; }
 .muc-nguoi-la img, .anh-thay-the { width: 72px; height: 72px; border-radius: var(--bo-nho); object-fit: cover; background: var(--be-mat-2); }

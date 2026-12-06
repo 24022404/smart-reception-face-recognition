@@ -62,7 +62,7 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-size: var(--c-2); line-height: 1.55; color: var(--chu); background: var(--nen);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;  /* chỉ ngắt giữa từ khi một từ dài hơn cả dòng, không làm cột bảng co lại */
 }
 h1, h2, h3, p { margin: 0; }
 h1 { font-size: var(--c-6); line-height: 1.18; font-weight: 700; letter-spacing: -0.01em; }
@@ -152,7 +152,7 @@ input[aria-invalid="true"] { border-color: var(--loi); }
 .nhan-trang-thai.loi { background: var(--loi-nhat); color: var(--loi); }
 .nhan-trang-thai.chinh { background: var(--chinh-nhat); color: var(--chinh-dam); }
 .nhan-trang-thai.khong-cham::before { display: none; }
-.demo { display: inline-block; padding: 0 6px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: .04em;
+.demo { display: inline-block; white-space: nowrap; padding: 0 6px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: .04em;
   background: var(--canh-bao-nhat); color: var(--canh-bao); border: 1px solid #f0d3a8; vertical-align: middle; }
 .thong-bao-khung { padding: var(--k-3) var(--k-4); border-radius: var(--bo-nho); background: var(--be-mat-2); color: var(--chu); }
 .thong-bao-khung.loi { background: var(--loi-nhat); color: #7d1a14; }
@@ -161,13 +161,13 @@ input[aria-invalid="true"] { border-color: var(--loi); }
 .trong-rong { padding: var(--k-6) var(--k-4); text-align: center; color: var(--chu-phu); }
 
 /* ---------------- bảng ---------------- */
-.bang-cuon { overflow-x: auto; }
+.bang-cuon { overflow-x: auto; position: relative; }  /* giữ phần tử ẩn cho trình đọc màn hình trong vùng cuộn */
 table { width: 100%; border-collapse: collapse; font-size: var(--c-2); }
 th, td { text-align: left; padding: var(--k-3) var(--k-4); border-bottom: 1px solid var(--vien); vertical-align: middle; }
 th { font-size: var(--c-1); font-weight: 600; color: var(--chu-phu); background: #f7fafe; white-space: nowrap; }
 tbody tr:last-child td { border-bottom: 0; }
 td.so { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.o-ten { max-width: 280px; }
+.o-ten { min-width: 11rem; max-width: 280px; }
 
 /* ---------------- thông báo nổi ---------------- */
 .vung-thong-bao { position: fixed; z-index: 900; right: var(--k-4); bottom: var(--k-4); display: grid; gap: var(--k-2);

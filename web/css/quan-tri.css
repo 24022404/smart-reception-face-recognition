@@ -4,7 +4,7 @@
 .menu-chinh a[aria-current="page"] { background: var(--chinh-nhat); color: var(--chinh-dam); }
 .noi-dung { max-width: 1280px; margin: 0 auto; padding: var(--k-5) var(--k-4) var(--k-8); }
 .noi-dung:focus, .noi-dung:focus-visible { outline: none; box-shadow: none; }
-.muc { display: grid; gap: var(--k-5); }
+.muc { display: grid; gap: var(--k-5); grid-template-columns: minmax(0, 1fr); }
 .dau-muc { display: flex; align-items: center; justify-content: space-between; gap: var(--k-3); flex-wrap: wrap; }
 .dau-muc h1 { font-size: var(--c-5); }
 .hang-nut { display: flex; gap: var(--k-3); flex-wrap: wrap; align-items: center; }
@@ -21,11 +21,13 @@
 .cot-bieu-do .thanh { align-self: end; background: var(--chinh); border-radius: 6px 6px 2px 2px; min-height: 2px; }
 .cot-bieu-do .thanh.rong { background: var(--vien); }
 .cot-bieu-do .so { font-size: var(--c-1); font-weight: 600; font-variant-numeric: tabular-nums; }
-.cot-bieu-do .nhan-cot { font-size: 11px; color: var(--chu-phu); white-space: nowrap; overflow: hidden; }
+.cot-bieu-do .nhan-cot { font-size: 11px; color: var(--chu-phu); white-space: nowrap; }
 .bieu-do-gio { gap: 2px; height: 140px; }
 .bieu-do-gio .cot-bieu-do .so { font-size: 10px; }
 .ds-gio-den { display: grid; gap: var(--k-2); max-height: 240px; overflow-y: auto; }
 .ds-gio-den .dong { display: flex; justify-content: space-between; gap: var(--k-3); border-bottom: 1px dashed var(--vien); padding-bottom: var(--k-2); }
+.ds-gio-den .dong span { min-width: 0; overflow-wrap: anywhere; }
+.ds-gio-den .dong b { flex: none; white-space: nowrap; }
 .thanh-loc { padding: 0; }
 #form-tim-nv { max-width: 420px; }
 .anh-nv { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--be-mat-2); display: grid;
@@ -40,6 +42,7 @@
 .o-sao-luu { display: grid; gap: var(--k-3); align-content: start; }
 code { font-size: .92em; background: var(--be-mat-2); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
 .luoi-chup { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
+@media (max-width: 600px) { .bieu-do-gio .cot-bieu-do .so { display: none; } }  /* 24 cột quá hẹp để ghi số; số liệu vẫn có trong aria-label */
 @media (max-width: 760px) { .luoi-chup { grid-template-columns: minmax(0, 1fr); } }
 .cot-camera { display: grid; gap: var(--k-3); }
 .san-khau-chup { position: relative; aspect-ratio: 4 / 3; background: #0c1d33; border-radius: var(--bo-nho); overflow: hidden; }
@@ -61,7 +64,12 @@ code { font-size: .92em; background: var(--be-mat-2); padding: 1px 5px; border-r
 .ds-goc button.chon-goc:focus-visible { box-shadow: var(--vien-tap-trung); }
 @media (max-width: 720px) {
   .dau-trang .day-phai { margin-left: 0; }
-  .menu-chinh { order: 3; width: 100%; overflow-x: auto; flex-wrap: nowrap; }
+  .menu-chinh { order: 3; width: 100%; }
   .menu-chinh a { white-space: nowrap; }
   th, td { padding: var(--k-2) var(--k-3); }
 }
+/* Bảng rộng: dưới cỡ này thì cuộn ngang trong khung bảng thay vì bóp cột làm chữ xuống dòng từng từ */
+#muc-nhan-vien table { min-width: 820px; }
+#muc-nhat-ky table { min-width: 900px; }
+#muc-nhat-ky td:last-child { min-width: 14rem; }
+#muc-nhan-vien td:nth-child(4) { min-width: 9rem; }

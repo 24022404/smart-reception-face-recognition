@@ -243,3 +243,20 @@ def test_tong_quan_hien_so_lieu_va_tai_lai(trang):
     pg.get_by_role('button', name='Tải lại').click()
     expect(o).to_have_attribute('aria-busy', 'false')
     expect(pg.get_by_role('img', name=re.compile('^Lượt nhân viên đến 7 ngày gần nhất'))).to_be_visible()
+
+
+def test_bam_dup_chi_gui_mot_lan(trang):
+    pg = trang
+    dang_nhap(pg, 'quantri', 'quantri123')
+    mo_muc(pg, 'Nhân viên')
+    pg.get_by_role('button', name='Thêm nhân viên').click()
+    hop = pg.locator('#hop-nv')
+    hop.get_by_label('Mã nhân viên').fill('NV-DUP-1')
+    hop.get_by_label('Họ tên').fill('Thử Bấm Đúp')
+    so_post = []
+    pg.on('request', lambda r: so_post.append(r.url) if r.method == 'POST' and r.url.endswith('/api/nhan_vien') else None)
+    hop.get_by_role('button', name='Thêm và chụp ảnh').dblclick()
+    expect(pg.locator('#hop-chup')).to_be_visible()
+    pg.locator('#hop-chup').get_by_role('button', name='Xong').click()
+    assert len(so_post) == 1, so_post
+    expect(dong_nv(pg, 'NV-DUP-1')).to_have_count(1)
