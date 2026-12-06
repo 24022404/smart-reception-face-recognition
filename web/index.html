@@ -1,36 +1,26 @@
 <!doctype html>
 <html lang="vi">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trợ lý trực cổng — nhận diện khuôn mặt và chào đúng tên</title><link rel="stylesheet" href="style.css"><script src="tu_dien.js"></script><script src="giao_dien.js"></script></head>
-<body class="tc">
-<header class="khoi tc_dau"><a class="hieu" href="./"><b></b>Trợ lý trực cổng</a>
-  <nav><a href="#cach">Cách hoạt động</a><a href="#rieng">Quyền riêng tư</a><a href="cong.html">Màn hình cổng</a><a class="nut chinh" href="quantri.html">Đăng nhập</a></nav></header>
-<main class="khoi">
-  <div class="tc_mo">
-    <div><h1>Cổng khu đô thị nhận ra bạn và chào đúng tên</h1>
-      <p>Camera nhận diện khuôn mặt cư dân và khách đã đăng ký, chào bằng tên và mở cửa. Người chưa đăng ký do bảo vệ tại cổng hỗ trợ.</p>
-      <div class="hang"><a class="nut chinh lon" href="cong.html">Mở màn hình cổng</a><a class="nut lon" href="quantri.html">Vào trang quản lý</a></div></div>
-    <figure class="minh_hoa" id="mh" data-buoc="0" aria-label="Minh họa một lượt vào cổng">
-      <div class="mh_khung" aria-hidden="true"><i></i><i></i><i></i><i></i><span class="mh_vach"></span><span class="mh_dat">Minh họa</span></div>
-      <figcaption class="mh_chu" aria-live="off"><div><b id="mh_lon">Đang nhận diện</b><span class="mo" id="mh_phu">Giữ mặt trong khung</span></div><span class="nhan" id="mh_tt">Cửa đóng</span></figcaption>
-    </figure>
-  </div>
-  <div class="tinh_trang" id="tt" aria-label="Tình trạng hệ thống">
-    <div><b id="d1">Cổng chính</b><span class="nhan" id="d1t">Đang kiểm tra</span></div>
-    <div><b>Hồ sơ đã đăng ký</b><span class="mo" id="so">Đang kiểm tra</span></div>
-  </div>
-  <section id="cach"><h2>Một lượt vào diễn ra thế nào</h2><ol class="buoc">
-    <li><b>Nhìn thấy</b><span>Camera tìm khuôn mặt trong hình và theo dõi qua nhiều khung, không kết luận từ một ảnh.</span></li>
-    <li><b>Nhận ra</b><span>So đặc trưng khuôn mặt với những người đã đăng ký. Ảnh giơ trước camera được kiểm tra chống giả mạo.</span></li>
-    <li><b>Kiểm tra quyền</b><span>Xem người đó còn hạn và được vào khu vực này không.</span></li>
-    <li><b>Chào tên</b><span>Người hợp lệ được chào tên và mở cửa. Trường hợp còn lại do bảo vệ tại cổng xử lý.</span></li></ol></section>
-  <section><h2>Chọn đúng màn hình của bạn</h2><div class="vai">
-    <a href="cong.html"><i data-i="man"></i><b>Người vào cổng</b><span>Màn hình đặt tại cổng: lời chào, trạng thái cửa. Không cần đăng nhập.</span><em>Mở màn hình cổng</em></a>
-    <a href="quantri.html"><i data-i="chuong"></i><b>Bảo vệ trực</b><span>Xem camera, người vừa vào, cấp vé khách bằng mã QR.</span><em>Đăng nhập để trực</em></a>
-    <a href="quantri.html"><i data-i="khien"></i><b>Quản lý an ninh</b><span>Đăng ký cư dân, chỉnh cài đặt, xem báo cáo và thử sự cố trên mô phỏng.</span><em>Đăng nhập để quản lý</em></a></div></section>
-  <section id="rieng"><h2>Dữ liệu khuôn mặt được giữ thế nào</h2><ul class="rieng_tu">
-    <li>Chỉ đăng ký khi người đó đồng ý.</li><li>Ảnh và đặc trưng khuôn mặt được mã hóa trên máy.</li>
-    <li>Người không liên quan được làm mờ trên hình giám sát.</li><li>Không lưu ảnh người chưa đăng ký.</li></ul></section>
-</main>
-<footer class="khoi"><span>Bài cuối kỳ môn Thực tập doanh nghiệp. Nguyễn Đức Minh, 24022404.</span><span>Cửa và cảm biến trong bản này là mô phỏng.</span></footer>
-<script src="chung.js"></script><script src="trangchu.js"></script>
-</body></html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FaceGreet · Cổng văn phòng nhận diện khuôn mặt</title>
+<meta name="description" content="FaceGreet nhận ra nhân viên ở cổng văn phòng, chào theo tên và danh xưng, ghi giờ đến; người lạ vào hàng chờ cho bảo vệ duyệt; phát hiện ảnh in và màn hình điện thoại.">
+<link rel="icon" href="/anh/bieu-tuong.svg" type="image/svg+xml">
+<link rel="preload" href="/font/be-vietnam-pro-vietnamese-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/font/be-vietnam-pro-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/giao-dien.css">
+<link rel="stylesheet" href="/css/hieu-ung.css">
+<link rel="stylesheet" href="/css/trang-chu.css">
+<link rel="stylesheet" href="/css/dang-nhap.css">
+<link rel="stylesheet" href="/css/cong.css">
+<link rel="stylesheet" href="/css/quan-tri.css">
+<script type="module" src="/js/ung-dung.js"></script>
+</head>
+<body>
+<div id="thanh-tien-trinh" class="thanh-tien-trinh" aria-hidden="true"></div>
+<div id="ung-dung" class="ung-dung">
+  <div class="man-cho" role="status"><span class="vong-quay" aria-hidden="true"></span>Đang mở FaceGreet…</div>
+</div>
+<noscript><p class="thong-bao-khung loi">FaceGreet cần JavaScript. Bật JavaScript trong trình duyệt rồi tải lại trang.</p></noscript>
+</body>
+</html>

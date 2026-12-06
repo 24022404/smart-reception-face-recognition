@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-labelledby="t d">
+  <title id="t">Minh họa cổng văn phòng</title>
+  <desc id="d">Cửa kính cổng văn phòng đang mở, camera bên cạnh cửa nhận ra người đang đi tới và hiện lời chào.</desc>
+  <defs>
+    <linearGradient id="troi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eaf3fc"/><stop offset="1" stop-color="#d9e8f7"/></linearGradient>
+    <linearGradient id="kinh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bcd9f5" stop-opacity=".9"/><stop offset="1" stop-color="#8fbde9" stop-opacity=".7"/></linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#troi)"/>
+  <path d="M0 430 L800 430 L800 600 L0 600Z" fill="#dfe7f0"/>
+  <path d="M330 600 L370 430 L470 430 L520 600Z" fill="#eef3f8"/>
+  <rect x="90" y="120" width="620" height="310" rx="6" fill="#ffffff" stroke="#cfdff0" stroke-width="3"/>
+  <rect x="90" y="120" width="620" height="44" rx="6" fill="#1b62c0"/>
+  <text x="400" y="149" font-family="Be Vietnam Pro, system-ui, sans-serif" font-size="20" font-weight="600" fill="#ffffff" text-anchor="middle">FaceGreet · Văn phòng</text>
+  <rect x="318" y="200" width="164" height="230" fill="#0f2540" opacity=".08"/>
+  <rect x="262" y="200" width="78" height="230" fill="url(#kinh)" stroke="#144d99" stroke-width="4"/>
+  <rect x="460" y="200" width="78" height="230" fill="url(#kinh)" stroke="#144d99" stroke-width="4"/>
+  <rect x="150" y="210" width="80" height="60" rx="4" fill="#dcebfb"/>
+  <rect x="570" y="210" width="80" height="60" rx="4" fill="#dcebfb"/>
+  <rect x="560" y="300" width="10" height="130" fill="#44597a"/>
+  <rect x="548" y="286" width="34" height="22" rx="5" fill="#0f2540"/>
+  <circle cx="575" cy="297" r="5" fill="#3ddc97"/>
+  <g transform="translate(400 470)">
+    <ellipse cx="0" cy="92" rx="46" ry="10" fill="#0f2540" opacity=".12"/>
+    <rect x="-32" y="-10" width="64" height="100" rx="30" fill="#1b62c0"/>
+    <circle cx="0" cy="-40" r="26" fill="#f1c9a5"/>
+    <rect x="-36" y="-72" width="72" height="66" rx="8" fill="none" stroke="#12a06e" stroke-width="4"/>
+  </g>
+  <g transform="translate(400 340)">
+    <rect x="-130" y="-46" width="260" height="62" rx="14" fill="#ffffff" stroke="#12a06e" stroke-width="3"/>
+    <path d="M-10 16 L0 32 L10 16Z" fill="#ffffff" stroke="#12a06e" stroke-width="3"/>
+    <rect x="-12" y="12" width="24" height="6" fill="#ffffff"/>
+    <text x="0" y="-8" font-family="Be Vietnam Pro, system-ui, sans-serif" font-size="22" font-weight="700" fill="#0f2540" text-anchor="middle">Xin chào!</text>
+    <text x="0" y="8" font-family="Be Vietnam Pro, system-ui, sans-serif" font-size="13" fill="#44597a" text-anchor="middle">Đã ghi giờ đến</text>
+  </g>
+</svg>

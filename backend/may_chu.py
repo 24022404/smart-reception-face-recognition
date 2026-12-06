@@ -1,592 +1,570 @@
-"""Máy chủ web (FastAPI). Chỉ nghe trên máy này (127.0.0.1)."""
+"""Máy chủ web FastAPI: API, WebSocket, phục vụ trang tĩnh. Quyền được kiểm tra ở đây, không dựa vào giao diện."""
 import asyncio
-import base64
 import contextlib
-import csv
-import datetime as dt
-import hashlib
-import hmac
-import io
-import mimetypes
-import os
+import json
+import logging
+import re
 import secrets
 import threading
 import time
-import webbrowser
+from datetime import datetime
+from typing import Optional, Union
+from urllib.parse import quote, urlsplit
 
-import cv2
-import numpy as np
-from fastapi import Body, Depends, FastAPI, HTTPException, Request, Response, WebSocket
-from fastapi.staticfiles import StaticFiles
-from starlette.middleware.trustedhost import TrustedHostMiddleware
+import mimetypes
 
-from . import agent, face_core, ma_hoa, mo_hinh
-from .cau_hinh import THU_MUC_DU_LIEU, THU_MUC_WEB
-from .dich_vu import LOI, DichVu
+from fastapi import Depends, FastAPI, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
+from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
-# Windows đôi khi khai báo sai kiểu file .js trong registry
+from . import camera_gia, sao_luu
+from .bao_mat import VAI_TRO, QuanLyPhien
+from .cau_hinh import THU_MUC_WEB, CauHinh
+from .csdl import CoSoDuLieu, CsdlBan
+from .dich_vu import GOC_CHUP, DichVu, LoiNghiepVu
+from .ma_hoa import BoMaHoa, LoiGiaiMa
+from .nhan_dien import BoNhanDien, LoiMoHinh
+from .xu_ly_nen import BoQua, HangDoiMoiNhat
+from .thoi_gian_thuc import TramPhat
+
+log = logging.getLogger('facegreet.may_chu')
+# Windows đôi khi khai báo sai kiểu file .js/.css trong registry -> trình duyệt từ chối chạy module
 mimetypes.add_type('text/javascript', '.js')
+mimetypes.add_type('text/javascript', '.mjs')
+mimetypes.add_type('application/wasm', '.wasm')
 mimetypes.add_type('text/css', '.css')
+mimetypes.add_type('font/woff2', '.woff2')
+mimetypes.add_type('image/svg+xml', '.svg')
+PHIEN_BAN = '2.0.0'
+COOKIE = 'fg_phien'
+# Ứng dụng một trang: mọi đường dẫn màn hình trả cùng index.html, trình duyệt tự dựng màn hình.
+# Quyền vẫn kiểm ở máy chủ: chưa đăng nhập thì chuyển tới /dang-nhap, sai vai trò thì mã 403 (trang hiện báo lỗi).
+TUYEN_SPA = [(re.compile(r'^/$'), None), (re.compile(r'^/dang-nhap$'), None),
+             (re.compile(r'^/cong$'), ('quan_tri', 'bao_ve')),
+             (re.compile(r'^/quan-tri(?:/(?:tong-quan|nhan-vien|nhat-ky|cai-dat|sao-luu|danh-gia))?$'), ('quan_tri',))]
+DUONG_CU = {'/index.html': '/', '/dang-nhap.html': '/dang-nhap', '/cong.html': '/cong', '/quan-tri.html': '/quan-tri'}
 
-dv = DichVu(THU_MUC_DU_LIEU)
-PHIEN = {}                    # mã phiên -> (vai, hết hạn)
-SAI = []                      # thời điểm đăng nhập sai
-VAI = {'baove': 'Bảo vệ trực', 'quanly': 'Quản lý an ninh'}
-TAI_KHOAN = {'admin': ('quanly', 'admin123'), 'baove': ('baove', 'baove123')}   # tên: (vai, mật khẩu ban đầu)
+
+THU_MUC_KET_QUA = THU_MUC_WEB.parent / 'danh_gia' / 'ket_qua'
+PHAN_DANH_GIA = ('nhan_dien', 'ben_vung', 'khung_bam_truoc', 'khung_bam_sau', 'chong_gia_mao', 'bat_thuong')
 
 
-def nen():
-    try:
-        face_core.khoi_dong()
-        face_core.tim_mat_nhanh(np.zeros((240, 320, 3), np.uint8))
-        dv.san_sang = True
-        dia_chi = f"http://127.0.0.1:{os.environ.get('CONG', '8000')}"
-        print(f'\n>>> SẴN SÀNG: {dia_chi}   (giữ cửa sổ này mở; dừng bằng Ctrl + C)\n', flush=True)
-        if os.environ.get('KHONG_MO_TRINH_DUYET') != '1':
-            webbrowser.open(dia_chi)
-    except Exception as e:
-        print('LỖI nạp model:', e)
-    lan_don = 0
-    while True:
+def doc_ket_qua_danh_gia():
+    ra = {}
+    for ten in PHAN_DANH_GIA:
+        f = THU_MUC_KET_QUA / f'{ten}.json'
         try:
-            dv.kiem_tra_dinh_ky()
-            if time.time() - lan_don > 3600:
-                lan_don = time.time()
-                dv.kho.don_anh(dv.cai_dat.d['ngay_giu_anh'])
-        except Exception as e:
-            print('Lỗi việc định kỳ:', e)
-        time.sleep(3)
-
-
-@contextlib.asynccontextmanager
-async def vong_doi(app):
-    if os.environ.get('KHONG_NAP_MODEL') != '1':
-        threading.Thread(target=nen, daemon=True).start()
-    yield
-
-
-app = FastAPI(title='Trợ lý trực cổng', lifespan=vong_doi, docs_url=None, redoc_url=None)
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost', 'testserver'])
-
-
-@app.middleware('http')
-async def bao_ve(request: Request, call_next):
-    nguon = request.headers.get('origin')
-    if request.method not in ('GET', 'HEAD') and nguon and nguon.split('//')[-1] != request.headers.get('host'):
-        return Response('Sai nguồn', 403)
-    r = await call_next(request)
-    r.headers['Cache-Control'] = 'no-store'
-    r.headers['X-Content-Type-Options'] = 'nosniff'
-    return r
-
-
-def loi(chu, ma=400):
-    raise HTTPException(ma, chu)
-
-
-# ---------- đăng nhập ----------
-def bam(mk, muoi):
-    return hashlib.pbkdf2_hmac('sha256', mk.encode(), bytes.fromhex(muoi), 200_000).hex()
-
-
-def dat_mat_khau(ten, mk):
-    muoi = secrets.token_hex(16)
-    dv.cai_dat.rieng[ten] = {'muoi': muoi, 'bam': bam(mk, muoi)}
-
-
-def tao_tai_khoan_mac_dinh():
-    moi = [t for t in TAI_KHOAN if t not in dv.cai_dat.rieng]
-    for ten in moi:
-        dat_mat_khau(ten, TAI_KHOAN[ten][1])
-    dv.cai_dat.rieng = {k: v for k, v in dv.cai_dat.rieng.items() if k in TAI_KHOAN}
-    if moi:
-        dv.cai_dat.luu()
-
-
-def con_mac_dinh(ten):
-    r = dv.cai_dat.rieng[ten]
-    return hmac.compare_digest(bam(TAI_KHOAN[ten][1], r['muoi']), r['bam'])
-
-
-tao_tai_khoan_mac_dinh()
-MAC_DINH_CON = {t: con_mac_dinh(t) for t in TAI_KHOAN}
-
-
-def vai_cua(ma):
-    p = PHIEN.get(ma or '')
-    return p[0] if p and p[1] > time.time() else None
-
-
-def dang_nhap_roi(request: Request):
-    return vai_cua(request.cookies.get('phien')) or loi('Cần đăng nhập', 401)
-
-
-def la_quan_ly(vai=Depends(dang_nhap_roi)):
-    return vai if vai == 'quanly' else loi('Chỉ quản lý an ninh được làm việc này', 403)
-
-
-@app.get('/api/phien')
-def phien(request: Request):
-    vai = vai_cua(request.cookies.get('phien'))
-    # gợi ý tài khoản chỉ hiện khi mật khẩu còn là mặc định
-    goi_y = [{'ten': t, 'mat_khau': mk, 'ten_vai': VAI[v]} for t, (v, mk) in TAI_KHOAN.items() if MAC_DINH_CON[t]]
-    return {'vai': vai, 'ten_vai': VAI.get(vai), 'goi_y': goi_y}
-
-
-@app.post('/api/dang_nhap')
-def dang_nhap(res: Response, d: dict = Body(...)):
-    SAI[:] = [t for t in SAI if time.time() - t < 60]
-    if len(SAI) >= 5:
-        loi('Sai quá nhiều lần, đợi 1 phút', 429)
-    ten = str(d.get('ten', '')).strip().lower()
-    r = dv.cai_dat.rieng.get(ten)
-    if not r or not hmac.compare_digest(bam(str(d.get('mat_khau', '')), r['muoi']), r['bam']):
-        SAI.append(time.time())
-        loi('Sai tên đăng nhập hoặc mật khẩu', 401)
-    vai = TAI_KHOAN[ten][0]
-    ma = secrets.token_urlsafe(32)
-    PHIEN[ma] = (vai, time.time() + 12 * 3600)
-    res.set_cookie('phien', ma, httponly=True, samesite='strict', max_age=12 * 3600)
-    dv.kho.ghi_thao_tac(vai, 'Đăng nhập')
-    return {}
-
-
-@app.post('/api/dang_xuat')
-def dang_xuat(request: Request, res: Response):
-    PHIEN.pop(request.cookies.get('phien', ''), None)
-    res.delete_cookie('phien')
-    return {}
-
-
-@app.post('/api/mat_khau')
-def mat_khau(d: dict = Body(...), vai=Depends(la_quan_ly)):
-    ten, mk = str(d.get('ten', '')), str(d.get('mat_khau', ''))
-    if ten not in TAI_KHOAN:
-        loi('Không có tài khoản này')
-    if len(mk) < 6:
-        loi('Mật khẩu ít nhất 6 ký tự')
-    dat_mat_khau(ten, mk)
-    MAC_DINH_CON[ten] = con_mac_dinh(ten)
-    dv.cai_dat.luu()
-    dv.kho.ghi_thao_tac(vai, f'Đổi mật khẩu tài khoản {ten}')
-    return {}
-
-
-# ---------- màn hình cổng (không cần đăng nhập, chỉ mở được trên máy này) ----------
-def giai_ma_anh(chu):
-    try:
-        b = base64.b64decode(str(chu).split(',', 1)[-1], validate=True)
-        assert len(b) < 8_000_000
-        img = cv2.imdecode(np.frombuffer(b, np.uint8), cv2.IMREAD_COLOR)
-        assert img is not None
-    except Exception:
-        loi('Ảnh không đọc được')
-    if max(img.shape[:2]) > 1600:
-        t = 1600 / max(img.shape[:2])
-        img = cv2.resize(img, None, fx=t, fy=t)
-    return img
-
-
-def can_san_sang():
-    if not dv.san_sang:
-        loi('Đang nạp model, đợi một chút…', 503)
-
-
-def so_diem(so):
-    try:
-        so = int(so)
-    except (TypeError, ValueError):
-        so = 0
-    return so if so in dv.diem else loi('Không có điểm ra vào này')
-
-
-@app.get('/api/cong')
-def cong(diem: int = 1):
-    c = dv.cai_dat.d
-    so = so_diem(diem)
-    return {'ten': dv.ten_diem(so), 'giong_noi': c['giong_noi'], 'san_sang': dv.san_sang, 'khan_cap': dv.khan_cap,
-            'tam_dung': time.time() < dv.tam_dung_den, 'so_nguoi': dv.danh_ba.so_nguoi(), 'cua_mo': dv.cua_mo(so)}
-
-
-@app.post('/api/cong/khung')
-def khung(d: dict = Body(...)):
-    can_san_sang()
-    so = so_diem(d.get('diem', 1))
-    if time.time() < dv.tam_dung_den:
-        dv.diem[so].luc_khung_cuoi = time.time()
-        dv.diem[so].truc_tiep = None
-        return {'mat': [], 'tam_dung': True}
-    mat = dv.xu_ly_khung(giai_ma_anh(d.get('anh')), so)
-    ve = dv.diem[so].ve
-    ve_chu = '' if not ve or time.time() > ve[0] else (
-        f"Xin chào {ve[1]['ho_ten']}" if ve[1] else 'Vé không hợp lệ ở cửa này')
-    return {'mat': mat, 'khan_cap': dv.khan_cap, 'cua_mo': dv.cua_mo(so),
-            've': {'chu': ve_chu, 'hop_le': bool(ve and ve[1])} if ve_chu else None}
-
-
-@app.post('/api/cong/dung')
-def cong_dung(diem: int = 1):
-    """Người trực chủ động tắt camera: không báo mất tín hiệu."""
-    d = dv.diem[so_diem(diem)]
-    d.luc_khung_cuoi = d.truc_tiep = None
-    return {}
-
-
-@app.post('/api/tam_dung')
-def tam_dung(d: dict = Body(...), vai=Depends(la_quan_ly)):
-    """Trang đăng ký đang mở -> cổng tạm ngừng, tránh báo "người lạ" cho người đang được đăng ký."""
-    dv.tam_dung_den = time.time() + 90 if d.get('bat') else 0
-    if not d.get('bat'):
-        dv.quen_mat_dang_theo()
-    return {}
-
-
-@app.post('/api/cua/{so}/mo')
-def mo_cua(so: int, vai=Depends(dang_nhap_roi)):
-    """Phương án dự phòng: người trực tự mở cửa khi nhận diện thất bại."""
-    so = so_diem(so)
-    dv.mo_cua(so, 10)
-    dv.kho.ghi_thao_tac(vai, f'Mở cửa thủ công: {dv.ten_diem(so)}')
-    return {}
-
-
-# ---------- vé khách (QR) ----------
-@app.get('/api/ve')
-def ds_ve(vai=Depends(dang_nhap_roi)):
-    return dv.kho.ds_ve()
-
-
-@app.post('/api/ve')
-def tao_ve(d: dict = Body(...), vai=Depends(dang_nhap_roi)):
-    ten, can = str(d.get('ho_ten', '')).strip()[:80], str(d.get('can_ho', '')).strip()[:80]
-    if not ten or not can:
-        loi('Cần họ tên khách và căn hộ tiếp')
-    try:
-        ngay = max(0, min(30, int(d.get('so_ngay') or 0)))
-    except (TypeError, ValueError):
-        loi('Số ngày không hợp lệ')
-    vid = dv.kho.tao_ve(secrets.token_hex(8), ten, can, (dt.date.today() + dt.timedelta(days=ngay)).isoformat(), vai)
-    dv.kho.ghi_thao_tac(vai, f'Tạo vé khách #{vid}')
-    return {'id': vid}
-
-
-@app.get('/api/ve/{vid}/qr')
-def anh_qr(vid: int, vai=Depends(dang_nhap_roi)):
-    ve = next((v for v in dv.kho.ds_ve() if v['id'] == vid), None) or loi('Không thấy vé', 404)
-    qr = cv2.QRCodeEncoder.create().encode('VE:' + ve['ma'])
-    qr = cv2.copyMakeBorder(qr, 4, 4, 4, 4, cv2.BORDER_CONSTANT, value=255)
-    qr = cv2.resize(qr, None, fx=10, fy=10, interpolation=cv2.INTER_NEAREST)
-    return Response(cv2.imencode('.png', qr)[1].tobytes(), media_type='image/png')
-
-
-@app.delete('/api/ve/{vid}')
-def huy_ve(vid: int, vai=Depends(dang_nhap_roi)):
-    dv.kho.huy_ve(vid)
-    dv.kho.ghi_thao_tac(vai, f'Hủy vé khách #{vid}')
-    return {}
-
-
-# ---------- tổng quan ----------
-@app.get('/api/truc_tiep')
-def truc_tiep(vai=Depends(dang_nhap_roi)):
-    return [dv.xem_truc_tiep(so) for so in dv.diem]
-
-
-@app.get('/api/tong_hop')
-def tong_hop(vai=Depends(dang_nhap_roi)):
-    hom_nay = dt.date.today().isoformat()
-    return {'san_sang': dv.san_sang, 'so_nguoi': dv.danh_ba.so_nguoi(), 'ten_diem': {so: dv.ten_diem(so) for so in dv.diem},
-            'vao': len(dv.kho.ds_ra_vao(hom_nay, 100000)), 'vu': sum(not v['boi_canh'].get('mo_phong') for v in dv.kho.ds_vu(ngay=hom_nay, gioi_han=100000)),
-            'cho': len(dv.kho.ds_vu('cho')), 'vua_vao': dv.kho.ds_ra_vao(hom_nay, 8),
-            'theo_ngay': dv.kho.theo_ngay(7), 'ten_loai': agent.TEN_LOAI}
-
-
-# ---------- vụ việc ----------
-@app.get('/api/vu')
-def ds_vu(trang_thai: str = '', ngay: str = '', vai=Depends(dang_nhap_roi)):
-    return {'vu': dv.kho.ds_vu(trang_thai or None, ngay or None),
-            'ten_loai': agent.TEN_LOAI, 'ten_hanh_dong': agent.HANH_DONG, 'khan_cap': dv.khan_cap,
-            'ten_diem': {so: dv.ten_diem(so) for so in dv.diem}}
-
-
-@app.get('/api/vu/{vid}')
-def mot_vu(vid: int, vai=Depends(dang_nhap_roi)):
-    v = dv.kho.vu(vid) or loi('Không thấy', 404)
-    v['cho_phep'] = dv.hanh_dong_cho_phep(v, vai)
-    vec = dv.kho.vec_vu(vid)
-    truoc = dv.kho.lich_su_nguoi(v['nguoi_id']) if v['nguoi_id'] else (
-        dv.kho.lich_su_mat(vec, face_core.NGUONG) if vec is not None else [])
-    v['lich_su'] = [{k: t[k] for k in ('id', 'loai', 'tao', 'quyet_dinh', 'ghi_chu')} for t in truoc if t['id'] != vid][:8]
-    ten = {'quanly': 'Quản lý', 'baove': 'Bảo vệ', 'hệ thống': 'Hệ thống'}
-    db = [{'luc': v['tao'], 'ai': 'Hệ thống', 'viec': 'Phát hiện và tạo vụ việc'}]
-    if v['so_lan'] > 1:
-        db.append({'luc': v['cap_nhat'], 'ai': 'Hệ thống', 'viec': f"Ghi nhận lại, tổng {v['so_lan']} lần (gộp vào vụ này)"})
-    db += [{'luc': t['thoi_gian'], 'ai': ten.get(t['ai'], t['ai']), 'viec': t['viec'].split(': ', 1)[-1].replace(f'Vụ #{vid} ', '')}
-           for t in dv.kho.thao_tac_cua_vu(vid)]
-    v['dien_bien'] = sorted(db, key=lambda x: x['luc'])
-    return v
-
-
-@app.get('/api/vu/{vid}/bien_ban')
-def bien_ban(vid: int, vai=Depends(dang_nhap_roi)):
-    v = mot_vu(vid, vai)
-    dong = ['BIÊN BẢN SỰ CỐ AN NINH', '', f"Số vụ: {v['id']}", f"Loại: {agent.TEN_LOAI[v['loai']]}",
-            f"Địa điểm: {dv.ten_diem(v['diem'])}", f"Thời điểm phát hiện: {v['tao'].replace('T', ' ')}",
-            f"Mức độ: { {'cao': 'Cao', 'vua': 'Vừa', 'thap': 'Thấp'}[v['muc']] }", f"Đối tượng: {v['ho_ten'] or 'chưa xác định'}",
-            f"Số lần ghi nhận: {v['so_lan']}", '', 'Đánh giá của trợ lý:', v['danh_gia'], '', 'Diễn biến:']
-    dong += [f"- {d['luc'].replace('T', ' ')}  {d['ai']}: {d['viec']}" for d in v['dien_bien']]
-    dong += ['', f"Kết quả: {agent.HANH_DONG.get(v['quyet_dinh'], 'Đang chờ xử lý')}", f"Ghi chú: {v['ghi_chu']}", '',
-             'Người lập (ký tên):']
-    return Response('﻿' + '\r\n'.join(dong), media_type='text/plain; charset=utf-8',
-                    headers={'Content-Disposition': f'attachment; filename="bien_ban_vu_{vid}.txt"'})
-
-
-# ---------- mô hình số ----------
-@app.get('/api/mo_phong')
-def ds_kich_ban(vai=Depends(dang_nhap_roi)):
-    return {'kich_ban': {k: v[0] for k, v in mo_hinh.KICH_BAN.items()}, 'trong_so': mo_hinh.TRONG_SO,
-            'ten_loai': agent.TEN_LOAI, 'ten_diem': {so: dv.ten_diem(so) for so in dv.diem}}
-
-
-@app.post('/api/mo_phong')
-def chay_mo_phong(d: dict = Body(...), vai=Depends(dang_nhap_roi)):
-    ma = d.get('kich_ban')
-    if ma not in mo_hinh.KICH_BAN:
-        loi('Không có kịch bản này')
-    try:
-        return mo_hinh.chay_kich_ban(ma, d.get('trong_so'))
-    except (TypeError, ValueError, AttributeError):
-        loi('Trọng số không hợp lệ')
-
-
-@app.post('/api/mo_phong/canh_bao')
-def gui_canh_bao(d: dict = Body(...), vai=Depends(dang_nhap_roi)):
-    """Người trực chủ động đưa cảnh báo của mô phỏng vào hàng đợi để tập xử lý."""
-    ma, loai = d.get('kich_ban'), d.get('loai')
-    if ma not in mo_hinh.KICH_BAN:
-        loi('Không có kịch bản này')
-    kq = mo_hinh.chay_kich_ban(ma)
-    if not any(loai in b['canh_bao'] for b in kq['buoc']):
-        loi('Kịch bản này không sinh cảnh báo đó')
-    vid = dv.bao_su_kien(loai, None, None, diem=kq['diem'], mo_phong=True)
-    dv.kho.ghi_thao_tac(vai, f'Vụ #{vid} được tạo từ mô phỏng')
-    return {'id': vid}
-
-
-@app.post('/api/vu/{vid}/hieu')
-def hieu(vid: int, d: dict = Body(...), vai=Depends(dang_nhap_roi)):
-    v = dv.kho.vu(vid) or loi('Không thấy', 404)
-    cau = str(d.get('cau', '')).strip()[:300] or loi('Hãy nhập câu trả lời')
-    return agent.hieu_cau_tra_loi(dv.cai_dat.d, cau, set(dv.hanh_dong_cho_phep(v, vai)))
-
-
-@app.post('/api/vu/{vid}/thuc_hien')
-def thuc_hien(vid: int, d: dict = Body(...), vai=Depends(dang_nhap_roi)):
-    e = dv.thuc_hien(vid, str(d.get('hanh_dong')), vai, d)
-    if e:
-        loi(e)
-    return {}
-
-
-@app.get('/api/anh_su_kien/{ma}')
-def anh_su_kien(ma: str, vai=Depends(dang_nhap_roi)):
-    if not ma.isalnum() or not os.path.exists(dv.kho.duong_dan(ma)):
-        loi('Ảnh đã xóa', 404)
-    return Response(ma_hoa.doc_file(dv.kho.duong_dan(ma)), media_type='image/jpeg')
-
-
-@app.post('/api/khan_cap')
-def khan_cap(d: dict = Body(...), vai=Depends(dang_nhap_roi)):
-    dv.khan_cap = bool(d.get('bat'))
-    dv.kho.ghi_thao_tac(vai, 'BẬT chế độ khẩn cấp' if dv.khan_cap else 'Tắt chế độ khẩn cấp')
-    dv.doi()
-    return {}
-
-
-@app.get('/api/ra_vao')
-def ra_vao(ngay: str = '', vai=Depends(dang_nhap_roi)):
-    return dv.kho.ds_ra_vao(ngay or dt.date.today().isoformat())
-
-
-# ---------- quản lý ----------
-@app.get('/api/tong_quan')
-def tong_quan(ngay: str = '', vai=Depends(la_quan_ly)):
-    return dv.tong_quan(ngay or dt.date.today().isoformat())
-
-
-@app.get('/api/bao_cao')
-def bao_cao(ngay: str = '', vai=Depends(la_quan_ly)):
-    return dv.bao_cao_ca(ngay or dt.date.today().isoformat())
-
-
-@app.get('/api/xuat_csv')
-def xuat_csv(ngay: str = '', vai=Depends(la_quan_ly)):
-    ngay = ngay or dt.date.today().isoformat()
-    ra = io.StringIO()
-    w = csv.writer(ra)
-    w.writerow(['Thời gian', 'Điểm', 'Loại', 'Họ tên', 'Mức', 'Số lần', 'Quyết định', 'Người xử lý', 'Ghi chú'])
-    an = lambda s: "'" + s if str(s)[:1] in '=+-@' else s       # chống chèn công thức vào Excel
-    for r in dv.kho.ds_ra_vao(ngay, 100000):
-        w.writerow([r['thoi_gian'], an(dv.ten_diem(r['diem'])), 'Vào hợp lệ', an(r['ho_ten']), '', 1, '', '', ''])
-    for v in dv.kho.ds_vu(ngay=ngay, gioi_han=100000):
-        w.writerow([v['tao'], an(dv.ten_diem(v['diem'])), agent.TEN_LOAI[v['loai']], an(v['ho_ten']), v['muc'], v['so_lan'],
-                    agent.HANH_DONG.get(v['quyet_dinh'], ''), v['nguoi_xu_ly'], an(v['ghi_chu'])])
-    return Response('﻿' + ra.getvalue(), media_type='text/csv; charset=utf-8',
-                    headers={'Content-Disposition': f'attachment; filename="nhat_ky.csv"'})
-
-
-@app.get('/api/nguoi')
-def ds_nguoi(vai=Depends(la_quan_ly)):
-    return dv.danh_ba.danh_sach()
-
-
-def anh_dau_vao(d):
-    ds = d.get('anh') or []
-    if not isinstance(ds, list) or not ds:
-        loi('Cần ít nhất 1 ảnh')
-    return [giai_ma_anh(a) for a in ds[:8]]
-
-
-def chu_loi(ma, ct):
-    if ma == 'sai_so_mat':
-        return f'Ảnh phải có đúng 1 khuôn mặt (đang thấy {ct})'
-    if ma == 'trung_nguoi':
-        return f"Khuôn mặt giống hồ sơ đã có: {ct['ho_ten']}"
-    if ma == 'giong_nguoi_khac':
-        return f"Khuôn mặt trong ảnh giống {ct['ten']} hơn là {ct['ten2']}"
-    return LOI.get(ma, ma)
-
-
-def them_nhieu(nid, cac_anh):
-    bo_qua = []
-    for i, img in enumerate(cac_anh, 1):
-        ma, ct, _ = dv.danh_ba.them_anh(nid, img)
-        if ma:
-            bo_qua.append(f'Ảnh {i}: {chu_loi(ma, ct)}')
-    return bo_qua
-
-
-@app.post('/api/nguoi')
-def tao_nguoi(d: dict = Body(...), vai=Depends(la_quan_ly)):
-    can_san_sang()
-    cac = anh_dau_vao(d)
-    with dv.khoa:
-        bo_qua, nid, dau = [], None, 0
-        for i, img in enumerate(cac):              # ảnh đầu tiên đạt yêu cầu dùng để tạo hồ sơ
-            ma, ct, nid = dv.danh_ba.tao_nguoi(d.get('ho_so') or {}, img=img)
-            if not ma:
-                dau = i
-                break
-            if ma not in ('sai_so_mat', 'mat_nho', 'anh_mo', 'anh_toi', 'anh_choi'):
-                loi(chu_loi(ma, ct))
-            bo_qua.append(f'Ảnh {i + 1}: {chu_loi(ma, ct)}')
-        if nid is None:
-            loi('; '.join(bo_qua))
-        bo_qua += them_nhieu(nid, cac[dau + 1:])
-        dv.quen_mat_dang_theo()
-    dv.kho.ghi_thao_tac(vai, f'Đăng ký người #{nid}')
-    dv.doi()
-    return {'id': nid, 'bo_qua': bo_qua}
-
-
-@app.post('/api/nguoi/{nid}/anh')
-def them_anh(nid: int, d: dict = Body(...), vai=Depends(la_quan_ly)):
-    can_san_sang()
-    cac = anh_dau_vao(d)
-    with dv.khoa:
-        bo_qua = them_nhieu(nid, cac)
-    dv.kho.ghi_thao_tac(vai, f'Thêm ảnh cho người #{nid}')
-    dv.doi()
-    return {'bo_qua': bo_qua}
-
-
-@app.put('/api/nguoi/{nid}')
-def sua_nguoi(nid: int, d: dict = Body(...), vai=Depends(la_quan_ly)):
-    with dv.khoa:
-        e = dv.danh_ba.sua_nguoi(nid, d)
-        dv.quen_mat_dang_theo()
-    if e:
-        loi(LOI.get(e, e))
-    dv.kho.ghi_thao_tac(vai, f'Sửa hồ sơ #{nid}')
-    dv.doi()
-    return {}
-
-
-@app.delete('/api/nguoi/{nid}')
-def xoa_nguoi(nid: int, vai=Depends(la_quan_ly)):
-    with dv.khoa:
-        dv.danh_ba.xoa_nguoi(nid)
-        dv.quen_mat_dang_theo()
-    dv.kho.ghi_thao_tac(vai, f'Xóa người #{nid} và toàn bộ ảnh')
-    dv.doi()
-    return {}
-
-
-@app.get('/api/anh/{ma}')
-def anh_dang_ky(ma: str, vai=Depends(la_quan_ly)):
-    p = dv.danh_ba.duong_dan_anh(ma)
-    if not ma.isalnum() or not os.path.exists(p):
-        loi('Không thấy ảnh', 404)
-    return Response(ma_hoa.doc_file(p), media_type='image/jpeg')
-
-
-@app.get('/api/nguoi/{nid}/lich_su')
-def lich_su_nguoi(nid: int, vai=Depends(la_quan_ly)):
-    return {'vao': dv.kho.ra_vao_cua(nid), 'ten_loai': agent.TEN_LOAI, 'ten_hanh_dong': agent.HANH_DONG,
-            'vu': [{k: v[k] for k in ('id', 'loai', 'tao', 'quyet_dinh')} for v in dv.kho.lich_su_nguoi(nid)]}
-
-
-@app.get('/api/xung_dot')
-def xung_dot(vai=Depends(la_quan_ly)):
-    return dv.xung_dot()
-
-
-@app.get('/api/cai_dat')
-def xem_cai_dat(vai=Depends(la_quan_ly)):
-    return dv.cai_dat.cong_khai()
-
-
-@app.put('/api/cai_dat')
-def sua_cai_dat(d: dict = Body(...), vai=Depends(la_quan_ly)):
-    try:
-        dv.cai_dat.sua(d)
-    except (TypeError, ValueError):
-        loi('Giá trị không hợp lệ')
-    dv.kho.ghi_thao_tac(vai, 'Đổi cài đặt')
-    dv.doi()
-    return {}
-
-
-@app.post('/api/xoa_anh_su_kien')
-def xoa_het_anh(vai=Depends(la_quan_ly)):
-    so = dv.kho.don_anh(0)
-    dv.kho.ghi_thao_tac(vai, f'Xóa ảnh khuôn mặt của {so} vụ việc')
-    dv.doi()
-    return {'so': so}
-
-
-@app.get('/api/thao_tac')
-def thao_tac(vai=Depends(la_quan_ly)):
-    return dv.kho.ds_thao_tac()
-
-
-@app.websocket('/ws')
-async def ws(s: WebSocket):
-    nguon = s.headers.get('origin', '')
-    if not vai_cua(s.cookies.get('phien')) or nguon.split('//')[-1] != s.headers.get('host'):
-        await s.close(1008)
-        return
-    await s.accept()
-    cu = -1
-    try:
-        while vai_cua(s.cookies.get('phien')):
-            if dv.phien_ban != cu:
-                cu = dv.phien_ban
-                await s.send_json({'phien_ban': cu})
-            await asyncio.sleep(1)
-        await s.close()
-    except Exception:
-        pass
-
-
-app.mount('/', StaticFiles(directory=THU_MUC_WEB, html=True), name='web')
+            ra[ten] = json.loads(f.read_text(encoding='utf-8'))
+        except FileNotFoundError:
+            ra[ten] = None
+        except (OSError, ValueError) as e:
+            log.error('Không đọc được %s: %s', f, e)
+            ra[ten] = {'loi': f'File {f.name} bị hỏng, chạy lại lệnh đo để tạo lại.'}
+    return ra
+
+
+class Loi(Exception):
+    def __init__(self, thong_bao, ma=400, them=None):
+        self.thong_bao, self.ma, self.them = thong_bao, ma, them or {}
+
+
+class VaoDangNhap(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    ten_dang_nhap: str = Field(min_length=1, max_length=64)
+    mat_khau: str = Field(min_length=1, max_length=256)
+
+
+class VaoNhanVien(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    ma_nv: str = Field(max_length=20)
+    ho_ten: str = Field(max_length=80)
+    danh_xung: str = Field(default='', max_length=20)
+    phong_ban: str = Field(default='', max_length=60)
+    dang_hoat_dong: bool = True
+
+
+class SuaNhanVien(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    ma_nv: Optional[str] = Field(default=None, max_length=20)
+    ho_ten: Optional[str] = Field(default=None, max_length=80)
+    danh_xung: Optional[str] = Field(default=None, max_length=20)
+    phong_ban: Optional[str] = Field(default=None, max_length=60)
+    dang_hoat_dong: Optional[bool] = None
+
+
+class SuaCaiDat(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    nguong_nhan_dien: Optional[Union[StrictInt, StrictFloat]] = None
+    nguong_that: Optional[Union[StrictInt, StrictFloat]] = None
+    so_khung_xac_nhan: Optional[Union[StrictInt, StrictFloat]] = None
+    phut_chong_lap: Optional[Union[StrictInt, StrictFloat]] = None
+    ngay_giu_anh_nguoi_la: Optional[Union[StrictInt, StrictFloat]] = None
+    nguong_tu_mo_cua: Optional[Union[StrictInt, StrictFloat]] = None
+    giay_lang_vang: Optional[Union[StrictInt, StrictFloat]] = None
+    giay_di_kem: Optional[Union[StrictInt, StrictFloat]] = None
+
+
+MA_MAY = r'^[A-Za-z0-9_-]{1,40}$'
+
+
+class VaoVet(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    may: str = Field(pattern=MA_MAY)
+    vet: list[StrictInt] = Field(max_length=20)
+
+
+class VaoNhapMa(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    may: str = Field(pattern=MA_MAY)
+    ma_nv: str = Field(min_length=1, max_length=20)
+
+
+class VaoGoiBaoVe(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    may: str = Field(pattern=MA_MAY)
+
+
+TEN_TRUONG = {'ten_dang_nhap': 'Tên đăng nhập', 'mat_khau': 'Mật khẩu', 'ma_nv': 'Mã nhân viên', 'ho_ten': 'Họ tên',
+              'danh_xung': 'Danh xưng', 'phong_ban': 'Phòng ban', 'dang_hoat_dong': 'Trạng thái hoạt động',
+              'nguong_nhan_dien': 'Ngưỡng nhận diện', 'nguong_that': 'Ngưỡng người thật',
+              'so_khung_xac_nhan': 'Số khung xác nhận', 'phut_chong_lap': 'Số phút chống lặp',
+              'ngay_giu_anh_nguoi_la': 'Số ngày giữ ảnh', 'trang': 'Trang', 'may': 'Mã máy cổng',
+              'nguong_tu_mo_cua': 'Ngưỡng tự mở cửa', 'giay_lang_vang': 'Số giây lảng vảng',
+              'giay_di_kem': 'Số giây xét đi kèm', 'vet': 'Danh sách vết mặt'}
+
+
+def _dich_loi_kiem_tra(loi):
+    cau = []
+    for e in loi.errors():
+        vi_tri = [str(x) for x in e.get('loc', ()) if x not in ('body', 'query', 'path')]
+        truong = TEN_TRUONG.get(vi_tri[-1], vi_tri[-1]) if vi_tri else 'Dữ liệu'
+        kieu = e.get('type', '')
+        if kieu == 'missing':
+            cau.append(f'Thiếu {truong.lower()}.')
+        elif kieu == 'extra_forbidden':
+            cau.append(f'Trường "{vi_tri[-1]}" không được phép.')
+        elif kieu in ('string_too_long',):
+            cau.append(f'{truong} quá dài (tối đa {e["ctx"]["max_length"]} ký tự).')
+        elif kieu in ('string_too_short',):
+            cau.append(f'{truong} không được để trống.')
+        elif kieu.startswith(('int', 'float')):
+            cau.append(f'{truong} phải là số.')
+        elif kieu.startswith('bool'):
+            cau.append(f'{truong} phải là đúng hoặc sai.')
+        elif kieu.startswith('string'):
+            cau.append(f'{truong} phải là chữ.')
+        elif kieu == 'json_invalid':
+            cau.append('Dữ liệu gửi lên không phải JSON hợp lệ.')
+        elif kieu in ('model_attributes_type', 'dict_type'):
+            cau.append('Dữ liệu gửi lên phải là một đối tượng JSON.')
+        elif kieu == 'string_pattern_mismatch':
+            cau.append(f'{truong} chỉ gồm chữ, số, dấu - và _ (tối đa 40 ký tự).')
+        elif kieu == 'too_long':
+            cau.append(f'{truong} có quá nhiều phần tử.')
+        elif kieu == 'list_type':
+            cau.append(f'{truong} phải là một danh sách.')
+        elif kieu == 'literal_error':
+            cau.append(f'{truong} không hợp lệ.')
+        else:
+            cau.append(f'{truong} không hợp lệ.')
+    return ' '.join(dict.fromkeys(cau)) or 'Dữ liệu gửi lên không hợp lệ.'
+
+
+def tao_ung_dung(ch: CauHinh = None, nap_mo_hinh=True):
+    ch = ch or CauHinh()
+    csdl = CoSoDuLieu(ch.file_csdl, ch.giay_cho_csdl)
+    csdl.migrate()
+    bo_ma_hoa = BoMaHoa(ch.file_khoa)
+    bo_nhan_dien = BoNhanDien(ch.thu_muc_mo_hinh)
+    tram = TramPhat()
+    dv = DichVu(ch, csdl, bo_ma_hoa, bo_nhan_dien, tram)
+    dv.nap_lai()
+    phien = QuanLyPhien(csdl, ch)
+    hang_doi = HangDoiMoiNhat()
+    dung = threading.Event()
+
+    def viec_dinh_ky():
+        while True:
+            try:
+                dv.don_anh_nguoi_la()
+            except Exception:
+                log.exception('Lỗi khi dọn ảnh người lạ')
+            if dung.wait(3600):
+                return
+
+    @contextlib.asynccontextmanager
+    async def vong_doi(app):
+        tram.gan_vong_lap(asyncio.get_running_loop())
+        if nap_mo_hinh:
+            threading.Thread(target=bo_nhan_dien.nap, name='nap-mo-hinh', daemon=True).start()
+        threading.Thread(target=viec_dinh_ky, name='dinh-ky', daemon=True).start()
+        yield
+        dung.set()
+        hang_doi.dung()
+
+    app = FastAPI(title='FaceGreet', version=PHIEN_BAN, lifespan=vong_doi, docs_url=None, redoc_url=None,
+                  openapi_url='/api/openapi.json')
+    app.state.ch, app.state.csdl, app.state.dv, app.state.phien = ch, csdl, dv, phien
+    app.state.nhan_dien, app.state.ma_hoa, app.state.tram = bo_nhan_dien, bo_ma_hoa, tram
+    app.state.hang_doi = hang_doi
+
+    # ---------------- lỗi -> JSON tiếng Việt ----------------
+    def tra_loi(ma, thong_bao, **them):
+        return JSONResponse({'loi': thong_bao, **them}, status_code=ma)
+
+    @app.exception_handler(Loi)
+    async def _loi(request, e):
+        return tra_loi(e.ma, e.thong_bao, **e.them)
+
+    @app.exception_handler(LoiNghiepVu)
+    async def _loi_nv(request, e):
+        return tra_loi(e.ma, e.thong_bao)
+
+    @app.exception_handler(CsdlBan)
+    async def _ban(request, e):
+        return tra_loi(503, 'Cơ sở dữ liệu đang bận (bị chương trình khác khóa). Thử lại sau vài giây.')
+
+    @app.exception_handler(LoiMoHinh)
+    async def _mo_hinh(request, e):
+        return tra_loi(503, str(e), mo_hinh=bo_nhan_dien.trang_thai)
+
+    @app.exception_handler(LoiGiaiMa)
+    async def _giai_ma(request, e):
+        log.error('Lỗi giải mã: %s', e)
+        return tra_loi(500, 'Không đọc được dữ liệu khuôn mặt: khóa mã hóa không khớp với dữ liệu. '
+                            'Kiểm tra file du_lieu/khoa_ma_hoa.key.')
+
+    @app.exception_handler(RequestValidationError)
+    async def _kiem_tra(request, e):
+        return tra_loi(422, _dich_loi_kiem_tra(e))
+
+    @app.exception_handler(StarletteHTTPException)
+    async def _http(request, e):
+        if e.status_code == 404:
+            duong = request.url.path
+            cuoi = duong.rsplit('/', 1)[-1]
+            if duong.startswith('/api/') or ('.' in cuoi and not cuoi.endswith('.html')):
+                return tra_loi(404, 'Không tìm thấy địa chỉ này.')    # file tĩnh, API: trả JSON
+            # địa chỉ trang không có: trả khung ứng dụng với mã 404, trang tự hiện thông báo không tìm thấy
+            return FileResponse(THU_MUC_WEB / 'index.html', status_code=404)
+        if e.status_code == 405:
+            return tra_loi(405, 'Phương thức không được hỗ trợ cho địa chỉ này.')
+        return tra_loi(e.status_code, str(e.detail))
+
+    @app.exception_handler(Exception)
+    async def _khac(request, e):
+        log.exception('Lỗi không lường trước ở %s %s', request.method, request.url.path)
+        return tra_loi(500, 'Lỗi máy chủ không lường trước. Chi tiết đã ghi vào du_lieu/log/facegreet.log.')
+
+    # ---------------- lớp bảo vệ chung ----------------
+    @app.middleware('http')
+    async def bao_ve(request: Request, call_next):
+        duong = request.url.path
+        if request.method not in ('GET', 'HEAD', 'OPTIONS'):
+            nguon = request.headers.get('origin')
+            if nguon and urlsplit(nguon).netloc != request.headers.get('host'):
+                return tra_loi(403, 'Yêu cầu bị chặn: gửi từ trang web khác (sai nguồn).')
+        try:
+            r = await call_next(request)
+        except CsdlBan:
+            r = tra_loi(503, 'Cơ sở dữ liệu đang bận (bị chương trình khác khóa). Thử lại sau vài giây.')
+        if duong.startswith(('/api/', '/js/', '/css/', '/views/')) or '.' not in duong.rsplit('/', 1)[-1] or duong.endswith('.html'):
+            r.headers['Cache-Control'] = 'no-store'
+        r.headers['X-Content-Type-Options'] = 'nosniff'
+        r.headers['X-Frame-Options'] = 'DENY'
+        r.headers['Referrer-Policy'] = 'same-origin'
+        r.headers['Permissions-Policy'] = 'camera=(self), microphone=(), geolocation=()'
+        r.headers['Content-Security-Policy'] = (
+            "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; "
+            "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; "
+            "frame-ancestors 'none'; form-action 'self'")
+        return r
+
+    async def doc_than(request: Request, toi_da: int, mo_ta: str):
+        khai = request.headers.get('content-length')
+        if khai and khai.isdigit() and int(khai) > toi_da:
+            raise Loi(f'{mo_ta} quá lớn ({int(khai) // 1024} KB). Tối đa {toi_da // 1024} KB.', 413)
+        buf = bytearray()
+        async for khoi in request.stream():
+            buf += khoi
+            if len(buf) > toi_da:
+                raise Loi(f'{mo_ta} quá lớn. Tối đa {toi_da // 1024} KB.', 413)
+        return bytes(buf)
+
+    # ---------------- phiên và quyền ----------------
+    def nguoi_dung(request: Request):
+        nd = phien.doc_phien(request.cookies.get(COOKIE))
+        if nd is None:
+            raise Loi('Chưa đăng nhập hoặc phiên đã hết hạn. Hãy đăng nhập lại.', 401)
+        if request.method not in ('GET', 'HEAD', 'OPTIONS'):
+            if not secrets.compare_digest(request.headers.get('x-csrf-token', ''), nd['csrf']):
+                raise Loi('Thiếu hoặc sai mã chống giả mạo yêu cầu (CSRF). Tải lại trang rồi thử lại.', 403)
+        return nd
+
+    def can_vai(*vai):
+        def kiem(nd=Depends(nguoi_dung)):
+            if nd['vai_tro'] not in vai:
+                ten = ' hoặc '.join(VAI_TRO[v].lower() for v in vai)
+                raise Loi(f'Việc này cần tài khoản {ten}. Đăng xuất rồi đăng nhập bằng tài khoản {ten}.', 403)
+            return nd
+        return kiem
+
+    quan_tri = can_vai('quan_tri')
+    ca_hai = can_vai('quan_tri', 'bao_ve')
+
+    # ---------------- công khai ----------------
+    @app.get('/api/suc_khoe')
+    def suc_khoe():
+        return {'trang_thai': 'ok', 'phien_ban': PHIEN_BAN, 'camera_gia': ch.camera_gia,
+                'mo_hinh': {'trang_thai': bo_nhan_dien.trang_thai, 'loi': bo_nhan_dien.loi}}
+
+    @app.post('/api/dang_nhap')
+    def dang_nhap(vao: VaoDangNhap, request: Request, response: Response):
+        ip = request.client.host if request.client else '?'
+        ten = vao.ten_dang_nhap.strip()
+        con = phien.giay_con_bi_khoa(ten, ip)
+        if con:
+            raise Loi(f'Đăng nhập sai quá {ch.so_lan_sai_toi_da} lần. Thử lại sau {max(1, round(con / 60))} phút.',
+                      429, {'giay_cho': con})
+        kq = phien.dang_nhap(ten, vao.mat_khau)
+        if kq is None:
+            phien.ghi_sai(ten, ip)
+            log.warning('Đăng nhập sai: %s từ %s', ten, ip)
+            raise Loi('Sai tên đăng nhập hoặc mật khẩu.', 401)
+        ma, nd = kq
+        phien.xoa_sai(ten)
+        response.set_cookie(COOKIE, ma, httponly=True, samesite='strict', max_age=ch.phut_phien * 60, path='/')
+        log.info('Đăng nhập: %s (%s)', nd['ten_dang_nhap'], nd['vai_tro'])
+        return nd
+
+    @app.post('/api/dang_xuat')
+    def dang_xuat(request: Request, response: Response, nd=Depends(nguoi_dung)):
+        phien.dang_xuat(request.cookies.get(COOKIE))
+        response.delete_cookie(COOKIE, path='/')
+        return {'ok': True}
+
+    @app.get('/api/phien/kiem_tra')
+    def kiem_tra_phien(request: Request):
+        """Công khai: cho trang đăng nhập biết đã đăng nhập chưa mà không sinh lỗi 401."""
+        return {'phien': phien.doc_phien(request.cookies.get(COOKIE))}
+
+    # ---------------- cổng ----------------
+    def kiem_may(may):
+        if not (1 <= len(may) <= 40) or not all(c.isalnum() or c in '-_' for c in may):
+            raise Loi('Mã máy cổng chỉ gồm chữ, số, dấu - và _ (tối đa 40 ký tự).', 422)
+
+    @app.post('/api/cong/nhan_dien')
+    async def nhan_dien(request: Request, may: str = 'cong-chinh', vet: int = Query(ge=0, le=2 ** 31), nd=Depends(ca_hai)):
+        """Luồng nhận diện: nhận ẢNH MẶT ĐÃ CẮT của một vết, trả tên và độ tin cậy cho vết đó."""
+        kiem_may(may)
+        du_lieu = await doc_than(request, ch.khung_toi_da_kb * 1024, 'Ảnh mặt')
+        tuong_lai = hang_doi.gui(f'{nd["ten_dang_nhap"]}:{may}', dv.nhan_dien_vet,
+                                 f'{nd["ten_dang_nhap"]}:{may}', vet, du_lieu)
+        try:
+            return await asyncio.wrap_future(tuong_lai)
+        except BoQua:
+            return {'vet': vet, 'trang_thai': 'bo_qua'}
+
+    @app.post('/api/cong/vet')
+    def bao_vet(vao: VaoVet, nd=Depends(ca_hai)):
+        return dv.cap_nhat_vet(f'{nd["ten_dang_nhap"]}:{vao.may}', vao.vet)
+
+    @app.post('/api/cong/nhap_ma', status_code=201)
+    def nhap_ma(vao: VaoNhapMa, nd=Depends(ca_hai)):
+        return dv.nhap_ma_nhan_vien(f'{nd["ten_dang_nhap"]}:{vao.may}', vao.ma_nv)
+
+    @app.post('/api/cong/goi_bao_ve', status_code=201)
+    def goi_bao_ve(vao: VaoGoiBaoVe, nd=Depends(ca_hai)):
+        return dv.goi_bao_ve(f'{nd["ten_dang_nhap"]}:{vao.may}')
+
+    # ---------------- yêu cầu mở cửa và cảnh báo ----------------
+    @app.get('/api/yeu_cau')
+    def ds_yeu_cau(trang_thai: str = 'cho_xu_ly', nd=Depends(ca_hai)):
+        return dv.ds_yeu_cau(trang_thai)
+
+    @app.get('/api/yeu_cau/{yid}/anh')
+    def anh_yeu_cau(yid: int, nd=Depends(ca_hai)):
+        return Response(dv.anh_yeu_cau(yid), media_type='image/jpeg', headers={'Cache-Control': 'private, no-store'})
+
+    @app.post('/api/yeu_cau/{yid}/{hanh_dong}')
+    def xu_ly_yeu_cau(yid: int, hanh_dong: str, nd=Depends(ca_hai)):
+        if hanh_dong not in ('mo_cua', 'tu_choi', 'da_xu_ly'):
+            raise Loi('Hành động không hợp lệ (mo_cua, tu_choi hoặc da_xu_ly).', 404)
+        return dv.xu_ly_yeu_cau(yid, hanh_dong, nd['ten_dang_nhap'])
+
+    @app.get('/api/cong/trang_thai')
+    def trang_thai_cong(nd=Depends(ca_hai)):
+        return {'cong': dv.trang_thai_cong(), 'mo_hinh': {'trang_thai': bo_nhan_dien.trang_thai, 'loi': bo_nhan_dien.loi}}
+
+    # ---------------- người lạ ----------------
+    @app.get('/api/nguoi_la')
+    def danh_sach_nguoi_la(trang_thai: str = 'cho_duyet', nd=Depends(ca_hai)):
+        return dv.hang_cho(trang_thai)
+
+    @app.get('/api/nguoi_la/{nid}/anh')
+    def anh_nguoi_la(nid: int, nd=Depends(ca_hai)):
+        return Response(dv.anh_nguoi_la(nid), media_type='image/jpeg', headers={'Cache-Control': 'private, no-store'})
+
+    @app.post('/api/nguoi_la/{nid}/cho_vao')
+    def cho_vao(nid: int, nd=Depends(ca_hai)):
+        return dv.xu_ly_nguoi_la(nid, 'cho_vao', nd['ten_dang_nhap'])
+
+    @app.post('/api/nguoi_la/{nid}/tu_choi')
+    def tu_choi(nid: int, nd=Depends(ca_hai)):
+        return dv.xu_ly_nguoi_la(nid, 'tu_choi', nd['ten_dang_nhap'])
+
+    @app.post('/api/nguoi_la/{nid}/dang_ky', status_code=201)
+    def dang_ky_nguoi_la(nid: int, vao: VaoNhanVien, nd=Depends(quan_tri)):
+        return dv.dang_ky_tu_nguoi_la(nid, vao.model_dump(), nd['ten_dang_nhap'])
+
+    # ---------------- nhân viên ----------------
+    @app.get('/api/nhan_vien')
+    def ds_nhan_vien(tim: str = '', nd=Depends(quan_tri)):
+        return {'muc': dv.danh_sach_nhan_vien(tim[:80]), 'goc': GOC_CHUP}
+
+    @app.post('/api/nhan_vien', status_code=201)
+    def tao_nv(vao: VaoNhanVien, nd=Depends(quan_tri)):
+        return dv.tao_nhan_vien(vao.model_dump())
+
+    @app.patch('/api/nhan_vien/{nid}')
+    def sua_nv(nid: int, vao: SuaNhanVien, nd=Depends(quan_tri)):
+        return dv.sua_nhan_vien(nid, vao.model_dump(exclude_none=True))
+
+    @app.delete('/api/nhan_vien/{nid}')
+    def xoa_nv(nid: int, nd=Depends(quan_tri)):
+        return dv.xoa_nhan_vien(nid)
+
+    @app.get('/api/nhan_vien/{nid}/anh')
+    def anh_nv(nid: int, nd=Depends(quan_tri)):
+        return Response(dv.anh_nhan_vien(nid), media_type='image/jpeg', headers={'Cache-Control': 'private, no-store'})
+
+    @app.put('/api/nhan_vien/{nid}/khuon_mat/{goc}')
+    async def them_mat(nid: int, goc: str, request: Request, nd=Depends(quan_tri)):
+        du_lieu = await doc_than(request, ch.khung_toi_da_kb * 1024, 'Ảnh chụp')
+        return await asyncio.to_thread(dv.them_khuon_mat, nid, goc, du_lieu)
+
+    @app.delete('/api/nhan_vien/{nid}/khuon_mat/{goc}')
+    def xoa_mat(nid: int, goc: str, nd=Depends(quan_tri)):
+        return dv.xoa_khuon_mat(nid, goc)
+
+    @app.delete('/api/du_lieu_demo')
+    def xoa_demo(nd=Depends(quan_tri)):
+        return {'da_xoa': dv.xoa_du_lieu_demo()}
+
+    # ---------------- nhật ký, thống kê ----------------
+    @app.get('/api/ra_vao')
+    def ra_vao(tu: str = '', den: str = '', loai: str = '', tim: str = '', trang: int = Query(1, ge=1, le=100000),
+               nd=Depends(quan_tri)):
+        return dv.nhat_ky(tu, den, loai, tim[:80], trang)
+
+    @app.get('/api/ra_vao.csv')
+    def ra_vao_csv(tu: str = '', den: str = '', loai: str = '', tim: str = '', nd=Depends(quan_tri)):
+        noi_dung = dv.xuat_csv(tu, den, loai, tim[:80])
+        ten = f'nhat_ky_ra_vao_{datetime.now().strftime("%Y%m%d_%H%M")}.csv'
+        return Response(noi_dung.encode('utf-8'), media_type='text/csv; charset=utf-8',
+                        headers={'Content-Disposition': f'attachment; filename="{ten}"'})
+
+    @app.get('/api/thong_ke')
+    def thong_ke(nd=Depends(quan_tri)):
+        return dv.thong_ke()
+
+    @app.get('/api/danh_gia')
+    def danh_gia(nd=Depends(quan_tri)):
+        """Số đo chất lượng do các lệnh trong danh_gia/ ghi ra (không tính lại ở đây, không có số mặc định)."""
+        return doc_ket_qua_danh_gia()
+
+    # ---------------- cài đặt ----------------
+    @app.get('/api/cai_dat')
+    def lay_cai_dat(nd=Depends(quan_tri)):
+        return {'muc': dv.mo_ta_cai_dat()}
+
+    @app.patch('/api/cai_dat')
+    def sua_cai_dat(vao: SuaCaiDat, nd=Depends(quan_tri)):
+        moi = vao.model_dump(exclude_none=True)
+        if not moi:
+            raise Loi('Không có cài đặt nào để lưu.', 422)
+        dv.sua_cai_dat(moi)
+        log.info('%s đổi cài đặt: %s', nd['ten_dang_nhap'], moi)
+        return {'muc': dv.mo_ta_cai_dat()}
+
+    # ---------------- sao lưu ----------------
+    @app.get('/api/sao_luu')
+    def tai_sao_luu(nd=Depends(quan_tri)):
+        ten, du_lieu, _ = sao_luu.tao_sao_luu(csdl, bo_ma_hoa)
+        return Response(du_lieu, media_type='application/zip',
+                        headers={'Content-Disposition': f'attachment; filename="{ten}"'})
+
+    @app.post('/api/khoi_phuc')
+    async def khoi_phuc(request: Request, nd=Depends(quan_tri)):
+        du_lieu = await doc_than(request, ch.sao_luu_toi_da_mb * 1024 * 1024, 'File sao lưu')
+        kq = await asyncio.to_thread(sao_luu.khoi_phuc, csdl, bo_ma_hoa, du_lieu, ch.thu_muc_sao_luu_tu_dong)
+        dv.nap_lai()
+        log.info('%s đã khôi phục dữ liệu', nd['ten_dang_nhap'])
+        tram.phat('khoi_phuc', {})
+        return kq
+
+    # ---------------- camera giả ----------------
+    @app.get('/api/camera_gia')
+    def ds_canh(nd=Depends(ca_hai)):
+        return {'bat_buoc': ch.camera_gia, 'canh': camera_gia.danh_sach_canh()}
+
+    @app.get('/api/camera_gia/anh/{ten}')
+    def anh_mau(ten: str, nd=Depends(ca_hai)):
+        """Ảnh nhân vật DEMO (mặt tổng hợp, nền trong suốt) để trình duyệt tự dựng video camera giả."""
+        try:
+            png = camera_gia.anh_nhan_vat_png(ten)
+        except KeyError:
+            raise Loi('Không có ảnh mẫu này.', 404)
+        return Response(png, media_type='image/png', headers={'Cache-Control': 'private, max-age=3600'})
+
+    # ---------------- WebSocket ----------------
+    @app.websocket('/ws')
+    async def ws(websocket: WebSocket):
+        nguon = websocket.headers.get('origin')
+        if nguon and urlsplit(nguon).netloc != websocket.headers.get('host'):
+            await websocket.close(code=4403)
+            return
+        nd = await asyncio.to_thread(phien.doc_phien, websocket.cookies.get(COOKIE))
+        if nd is None:
+            await websocket.close(code=4401)
+            return
+        await websocket.accept()
+        tram.gan_vong_lap(asyncio.get_running_loop())
+        await tram.them(websocket)
+        try:
+            await websocket.send_json({'loai': 'xin_chao', 'du_lieu': {'luc': time.time()}})
+            while True:
+                tin = await websocket.receive_text()
+                if tin == 'ping':
+                    await websocket.send_text('pong')
+        except WebSocketDisconnect:
+            pass
+        finally:
+            tram.bot(websocket)
+
+    # ---------------- trang tĩnh ----------------
+    @app.get('/{duong:path}', include_in_schema=False)
+    def trang(duong: str, request: Request):
+        p = '/' + duong
+        if p.startswith('/api/'):
+            raise StarletteHTTPException(404)
+        if p in DUONG_CU:
+            q = request.url.query
+            return RedirectResponse(DUONG_CU[p] + ('?' + q if q else ''), status_code=301)
+        for mau, vai in TUYEN_SPA:
+            if mau.match(p):
+                if vai:
+                    nd = phien.doc_phien(request.cookies.get(COOKIE))
+                    if nd is None:
+                        return RedirectResponse('/dang-nhap?tiep=' + quote(p), status_code=303)
+                    if nd['vai_tro'] not in vai:
+                        return FileResponse(THU_MUC_WEB / 'index.html', status_code=403)
+                return FileResponse(THU_MUC_WEB / 'index.html')
+        file = (THU_MUC_WEB / p.lstrip('/')).resolve()
+        if THU_MUC_WEB.resolve() not in file.parents or not file.is_file():
+            raise StarletteHTTPException(404)
+        return FileResponse(file)
+
+    return app

@@ -1,21 +1,32 @@
+# Môi trường Python
 .venv/
 __pycache__/
 *.pyc
-# DỮ LIỆU CÁ NHÂN — không đưa lên GitHub
+.pytest_cache/
+
+# Dữ liệu chạy thật: cơ sở dữ liệu, khóa mã hóa, log, sao lưu, ảnh khuôn mặt
 du_lieu/
-du_lieu.db*
-danh_ba.npz*
-cai_dat.json
-anh_dang_ky/
-anh_nguoi_la/
-anh_su_kien/
-sao_luu/
+*.db
+*.db-wal
+*.db-shm
+*.key
+*.log
+sao_luu*.zip
+
+# Ảnh: mặc định không đưa lên git (tránh lọt ảnh khuôn mặt thật).
+# Ngoại lệ: ảnh chụp màn hình tài liệu và ảnh mặt TỔNG HỢP (người không có thật) của bộ mẫu DEMO.
 *.jpg
 *.jpeg
 *.png
-!thu_vien/**
-*.onnx
-!backend/model_tinh_chinh.onnx
-*.log
+*.webp
+!docs/anh/**
+!mau_demo/mat/*.png
+!web/anh/**
 
-*.key
+# Kết quả kiểm thử, gói giao hàng
+test-results/
+playwright-report/
+facegreet-hoan-thien.zip
+
+# Dữ liệu đánh giá tải lúc chạy (ảnh LFW có mặt người thật, model đối chứng): không đưa lên git
+danh_gia/du_lieu/

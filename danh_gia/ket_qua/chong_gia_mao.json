@@ -1,0 +1,54 @@
+{
+ "thoi_diem": "2026-12-06 10:19",
+ "lenh": "python -m danh_gia.do_chong_gia_mao",
+ "nguong": 0.6,
+ "mo_ta": "Model chống giả mạo (CNN ảnh in / phát lại, 128x128) chạy trên vùng quanh mặt rộng 1,5 lần khung mặt. Bị chặn nghĩa là điểm người thật dưới ngưỡng 0.60. 240 ảnh LFW của 240 người khác nhau.",
+ "ket_qua": [
+  {
+   "ma": "that",
+   "ten": "Người thật (ảnh camera gốc)",
+   "so_mau": 240,
+   "khong_thay_mat": 0,
+   "ti_le_chan": 0.0083,
+   "diem_that_trung_vi": 1.0
+  },
+  {
+   "ma": "anh_in",
+   "ten": "Ảnh in (mô phỏng)",
+   "so_mau": 240,
+   "khong_thay_mat": 0,
+   "ti_le_chan": 0.3333,
+   "diem_that_trung_vi": 0.858
+  },
+  {
+   "ma": "man_hinh",
+   "ten": "Màn hình điện thoại (mô phỏng)",
+   "so_mau": 237,
+   "khong_thay_mat": 3,
+   "ti_le_chan": 0.2954,
+   "diem_that_trung_vi": 0.936
+  },
+  {
+   "ma": "phat_lai",
+   "ten": "Video phát lại trên màn hình lớn (mô phỏng)",
+   "so_mau": 227,
+   "khong_thay_mat": 13,
+   "ti_le_chan": 0.3128,
+   "diem_that_trung_vi": 0.869
+  },
+  {
+   "ma": "demo_dien_thoai",
+   "ten": "Cảnh DEMO \"ảnh trên điện thoại\" của camera giả (mặt tổng hợp)",
+   "so_mau": 48,
+   "khong_thay_mat": 0,
+   "ti_le_chan": 1.0,
+   "diem_that_trung_vi": 0.028
+  }
+ ],
+ "ghi_chu": [
+  "Dòng \"Người thật\": tỉ lệ bị chặn là tỉ lệ CHẶN NHẦM người thật (càng thấp càng tốt). Các dòng còn lại: càng cao càng tốt.",
+  "Ảnh in, màn hình và video phát lại ở đây là ảnh MÔ PHỎNG bằng xử lý ảnh, không phải chụp ảnh in hay điện thoại thật trước camera. Số liệu thật cần thử trực tiếp với webcam (chưa làm được trong môi trường đám mây này).",
+  "Hệ thống không chỉ dựa vào một khung: kết luận cần nhiều khung liên tiếp cùng kết quả (cài đặt \"Số khung xác nhận\"), và ca không chắc chắn được chuyển cho bảo vệ duyệt.",
+  "File model chống giả mạo (hairymax, print-replay 1.5_128) lấy từ kho mã nguồn không ghi giấy phép: cần hỏi tác giả trước khi dùng thương mại."
+ ]
+}

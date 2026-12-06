@@ -1,0 +1,114 @@
+<header class="dau-trang">
+  <a class="thuong-hieu" href="/" id="logo">FaceGreet</a>
+  <span class="nhan-trang-thai chinh khong-cham">Màn hình cổng</span>
+  <div class="day-phai">
+    <time id="dong-ho" class="dong-ho" aria-live="off"></time>
+    <span id="ket-noi" class="nhan-trang-thai">Đang kết nối…</span>
+    <span class="nguoi-dung" id="nguoi-dung"></span>
+    <a class="nut phu nho-gon an" id="lien-ket-quan-tri" href="/quan-tri">Trang quản trị</a>
+    <button class="nut phu nho-gon" type="button" id="nut-dang-xuat">Đăng xuất</button>
+  </div>
+</header>
+
+<main class="bo-cuc-cong">
+  <section class="the khu-camera" aria-labelledby="tieu-de-camera">
+    <div class="the-dau">
+      <h2 id="tieu-de-camera" class="tieu-de-nho">Camera cổng chính</h2>
+      <span id="trang-thai-camera" class="nhan-trang-thai">Đang mở camera…</span>
+    </div>
+    <div id="thanh-gia" class="thanh-gia an" role="note">
+      <p><span class="demo">CAMERA GIẢ</span> <span id="ly-do-gia"></span> Hình đang phát là khung hình mẫu DEMO dựng từ ảnh mặt tổng hợp (người không có thật).</p>
+      <div class="hang-dieu-khien">
+        <label class="nhan" for="chon-canh">Cảnh mẫu</label>
+        <select id="chon-canh"></select>
+        <button class="nut phu nho-gon" type="button" id="nut-thu-webcam">Thử lại webcam</button>
+      </div>
+    </div>
+    <div class="san-khau" id="san-khau">
+      <div class="khung-hinh" id="khung-hinh"></div>
+      <canvas class="lop-ve" id="lop-ve" aria-hidden="true"></canvas>
+      <div class="lop-thong-bao an" id="lop-mat-camera" role="alert">
+        <p id="chu-mat-camera">Mất tín hiệu camera.</p>
+        <button class="nut" type="button" id="nut-mo-lai-camera">Mở lại camera</button>
+      </div>
+    </div>
+    <div class="chan-camera">
+      <span id="trang-thai-theo-mat" class="nhan-trang-thai">Bộ theo mặt: đang tải…</span>
+      <span id="trang-thai-mo-hinh" class="nhan-trang-thai">Nhận diện: đang kiểm tra…</span>
+      <span id="so-do-khung" class="nho phu so" aria-live="off"></span>
+      <button class="nut phu nho-gon" type="button" id="nut-dung-gia">Dùng camera giả</button>
+    </div>
+  </section>
+
+  <section class="the khu-chao" aria-labelledby="loi-chao" aria-live="polite">
+    <p class="nho phu" id="nhan-chao">Lời chào</p>
+    <h1 id="loi-chao" class="loi-chao">Xin mời nhìn vào camera</h1>
+    <p id="chi-tiet-chao" class="chi-tiet-chao phu">Hệ thống sẽ chào khi nhận ra bạn.</p>
+    <p id="chong-gia" class="nhan-trang-thai an"></p>
+    <p id="trang-thai-cua" class="trang-thai-cua an" role="status"></p>
+    <div class="du-phong" aria-labelledby="h-du-phong">
+      <p id="h-du-phong" class="nho phu">Hệ thống không nhận ra bạn?</p>
+      <div class="hang-nut">
+        <button class="nut phu nho-gon" type="button" id="nut-nhap-ma">Nhập mã nhân viên</button>
+        <button class="nut phu nho-gon" type="button" id="nut-goi-bao-ve">Gọi bảo vệ</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="the khu-hang-cho" id="hang-cho" aria-labelledby="tieu-de-hang-cho">
+    <div class="the-dau">
+      <h2 id="tieu-de-hang-cho" class="tieu-de-nho">Việc cần bảo vệ xử lý</h2>
+      <div class="tab" role="tablist" aria-label="Danh sách cần xử lý">
+        <button type="button" role="tab" id="tab-cho" data-tab="cho_duyet" aria-selected="true" aria-controls="ds-nguoi-la">Người lạ <span id="so-cho" class="so-dem">0</span></button>
+        <button type="button" role="tab" id="tab-yeu-cau" data-tab="yeu_cau" aria-selected="false" tabindex="-1" aria-controls="ds-nguoi-la">Yêu cầu, cảnh báo <span id="so-yeu-cau" class="so-dem">0</span></button>
+        <button type="button" role="tab" id="tab-da-xu-ly" data-tab="da_xu_ly" aria-selected="false" tabindex="-1" aria-controls="ds-nguoi-la">Đã xử lý</button>
+      </div>
+    </div>
+    <div id="ds-nguoi-la" class="ds-nguoi-la" role="tabpanel" aria-labelledby="tab-cho" aria-busy="true"></div>
+  </section>
+</main>
+
+<dialog id="hop-dang-ky" aria-labelledby="tieu-de-dang-ky">
+  <form id="form-dang-ky" method="dialog" novalidate>
+    <div class="hop-dau">
+      <h2 id="tieu-de-dang-ky" class="tieu-de-nho">Đăng ký người lạ thành nhân viên</h2>
+      <button type="button" class="nut phu nho-gon bieu-tuong" data-dong aria-label="Đóng">×</button>
+    </div>
+    <div class="hop-than">
+      <div class="dang-ky-dau">
+        <img id="anh-dang-ky" alt="Ảnh người lạ chụp ở cổng" width="96" height="96">
+        <p class="phu nho">Ảnh chụp ở cổng sẽ dùng làm góc "Nhìn thẳng". Sau đó vào trang quản trị chụp thêm 4 góc để nhận diện tốt hơn.</p>
+      </div>
+      <div class="hang-form">
+        <div class="truong"><label for="dk-ma">Mã nhân viên</label><input id="dk-ma" name="ma_nv" type="text" required maxlength="20"></div>
+        <div class="truong"><label for="dk-ten">Họ tên</label><input id="dk-ten" name="ho_ten" type="text" required maxlength="80"></div>
+        <div class="truong"><label for="dk-xung">Danh xưng</label>
+          <select id="dk-xung" name="danh_xung"></select></div>
+        <div class="truong"><label for="dk-phong">Phòng ban</label><input id="dk-phong" name="phong_ban" type="text" maxlength="60"></div>
+      </div>
+      <p id="loi-dang-ky" class="thong-bao-khung loi an" role="alert"></p>
+    </div>
+    <div class="hop-chan">
+      <button type="button" class="nut phu" data-dong>Hủy</button>
+      <button type="submit" class="nut" id="nut-luu-dang-ky">Đăng ký</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="hop-nhap-ma" aria-labelledby="tieu-de-nhap-ma">
+  <form id="form-nhap-ma" method="dialog" novalidate>
+    <div class="hop-dau">
+      <h2 id="tieu-de-nhap-ma" class="tieu-de-nho">Nhập mã nhân viên</h2>
+      <button type="button" class="nut phu nho-gon bieu-tuong" data-dong aria-label="Đóng">×</button>
+    </div>
+    <div class="hop-than">
+      <p class="phu">Mã nhân viên không tự mở cửa. Yêu cầu được gửi tới bảo vệ để đối chiếu khuôn mặt rồi mở cửa.</p>
+      <div class="truong"><label for="o-ma-nv">Mã nhân viên</label><input id="o-ma-nv" name="ma_nv" type="text" required maxlength="20" autocomplete="off"></div>
+      <p id="loi-nhap-ma" class="thong-bao-khung loi an" role="alert"></p>
+    </div>
+    <div class="hop-chan">
+      <button type="button" class="nut phu" data-dong>Hủy</button>
+      <button type="submit" class="nut" id="nut-gui-ma">Gửi cho bảo vệ</button>
+    </div>
+  </form>
+</dialog>

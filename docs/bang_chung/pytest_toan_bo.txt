@@ -1,0 +1,6 @@
+Lệnh: PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers .venv/bin/python -m pytest -p no:cacheprovider -q
+Sau khi sửa lỗi chụp đăng ký với webcam thật, 2026-12-06 12:01
+
+........................................................................ [ 87%]
+...............................                                          [100%]
+247 passed in 546.16s (0:09:06)

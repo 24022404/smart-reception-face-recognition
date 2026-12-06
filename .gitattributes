@@ -1,0 +1,5 @@
+# Script shell phải dùng xuống dòng LF để chạy được trong Git Bash
+*.sh text eol=lf
+*.py text eol=lf
+*.onnx binary
+*.png binary
