@@ -1,10 +1,10 @@
 # FaceGreet: nhận diện khuôn mặt ở cổng văn phòng
 
-Đồ án môn Thực tập doanh nghiệp. Camera ở cổng nhận ra nhân viên, chào theo tên và danh xưng ("Chào buổi sáng, chị Hà!"), ghi giờ đến. Người lạ bị chụp ảnh và vào hàng chờ để bảo vệ cho vào, từ chối, hoặc quản trị đăng ký thành nhân viên. Ảnh in và ảnh trên màn hình điện thoại bị phát hiện, không được chào.
+Đồ án môn Thực tập doanh nghiệp. Camera ở cổng nhận ra nhân viên, chào theo tên và danh xưng ("Chào buổi sáng, chị Hà!"), ghi giờ đến. Người lạ bị chụp ảnh và vào hàng chờ để bảo vệ cho vào, từ chối, hoặc quản trị đăng ký thành nhân viên. Ảnh in và ảnh trên màn hình điện thoại bị phát hiện, không được chào. Nhận diện thất bại thì người ở cổng nhập mã nhân viên hoặc gọi bảo vệ. Có cảnh báo đi kèm (nhiều người qua cửa với một lần xác thực) và lảng vảng. Mọi quyết định là luật xác định, không dùng AI agent hay LLM.
 
 ![Màn hình cổng](docs/anh/cong_1280.jpg)
 
-Mọi thứ chạy trên một máy trong mạng nội bộ, **không cần Internet** khi chạy (chỉ cần mạng lần đầu để cài thư viện Python).
+Mọi thứ chạy trên một máy trong mạng nội bộ, **không cần Internet** khi chạy (chỉ cần mạng lần đầu để cài thư viện Python). Bộ phát hiện mặt trong trình duyệt (MediaPipe) cũng nằm sẵn trong `web/vendor/mediapipe/`.
 
 ## 1. Cài đặt và chạy trên Windows
 
@@ -50,7 +50,7 @@ Linux và macOS chạy cùng lệnh `./chay.sh`.
 FACEGREET_CAMERA_GIA=1 ./chay.sh
 ```
 
-Màn hình cổng phát khung hình mẫu DEMO dựng từ 5 ảnh mặt tổng hợp (người không có thật, xem `mau_demo/NGUON.md`) và có ô "Cảnh mẫu" để chọn: nhân viên đi vào, người lạ đi vào, giơ ảnh trên điện thoại, người mới xoay mặt (để thử đăng ký), không có ai. Không bật biến này mà trình duyệt không có webcam hoặc bị từ chối quyền camera thì trang tự chuyển sang camera giả và ghi rõ lý do.
+Màn hình cổng phát khung hình mẫu DEMO dựng từ 5 ảnh mặt tổng hợp (người không có thật, xem `mau_demo/NGUON.md`) và có ô "Cảnh mẫu" để chọn: tổng hợp, nhân viên đi vào, người lạ đi vào, giơ ảnh trên điện thoại, nhân viên di chuyển nhanh (thử khung bám mặt), nhân viên và người lạ đi cùng (thử cảnh báo đi kèm), người lạ lảng vảng, người mới xoay mặt (để thử đăng ký), không có ai. Không bật biến này mà trình duyệt không có webcam hoặc bị từ chối quyền camera thì trang tự chuyển sang camera giả và ghi rõ lý do.
 
 ## 2. Dùng thử từng tính năng
 
@@ -67,9 +67,15 @@ Màn hình cổng phát khung hình mẫu DEMO dựng từ 5 ảnh mặt tổng 
 | Thống kê | Quản trị → Tổng quan |
 | Ngưỡng nhận diện | Quản trị → Cài đặt (có giới hạn hợp lệ cho từng ô) |
 | Sao lưu, khôi phục | Quản trị → Sao lưu: tải `.zip`, rồi chọn file và "Khôi phục" |
-| Phân quyền | Đăng nhập `baove` rồi mở `/quan-tri.html`: trang "Không đủ quyền". Gọi thẳng API quản trị cũng bị từ chối (403) |
+| Phân quyền | Đăng nhập `baove` rồi mở `/quan-tri`: trang "Không đủ quyền". Gọi thẳng API quản trị cũng bị từ chối (403) |
 | Khóa đăng nhập | Gõ sai mật khẩu 5 lần: tạm khóa 15 phút |
-| Mất kết nối | Đang mở màn hình cổng thì dừng máy chủ: hiện "Mất kết nối máy chủ, thử lại sau N giây" và "Mất camera"; chạy lại `./chay.sh` thì trang tự nối lại |
+| Khung bám mặt | Cảnh "Nhân viên DEMO di chuyển nhanh": khung dính theo mặt, hiện "Đang nhận diện…" rồi đổi thành tên; dòng số đo dưới camera ghi số hình/giây |
+| Nhập mã nhân viên | Màn hình cổng → "Nhập mã nhân viên" → gõ `DEMO-01`: tab "Yêu cầu, cảnh báo" có yêu cầu, bảo vệ bấm "Mở cửa" |
+| Gọi bảo vệ | Bấm "Gọi bảo vệ": bảo vệ nhận thông báo, bấm "Đã xử lý" |
+| Đi kèm, lảng vảng | Cảnh "Nhân viên DEMO và người lạ đi cùng" (khoảng 6 giây) hoặc "Người lạ DEMO đứng lảng vảng" (20 giây): cảnh báo hiện trong tab "Yêu cầu, cảnh báo". Ngưỡng giây chỉnh ở Cài đặt |
+| Đánh giá chất lượng | Quản trị → Đánh giá: bảng số liệu và đường ROC (xem mục 7) |
+| Điều hướng không tải lại trang | Bấm qua lại các mục quản trị, nút Quay lại của trình duyệt: không tải lại trang, bộ lọc nhật ký giữ nguyên |
+| Mất kết nối | Đang mở màn hình cổng thì dừng máy chủ: hiện "Mất kết nối máy chủ, thử lại sau N giây" và "Nhận diện: Mất kết nối tới máy chủ"; camera và khung bám mặt vẫn chạy. Chạy lại `./chay.sh` thì trang tự nối lại |
 
 Danh sách đầy đủ từng nút, API nó gọi và kết quả: [docs/kiem_ke_chuc_nang.md](docs/kiem_ke_chuc_nang.md).
 
@@ -95,23 +101,39 @@ Log ghi ở `du_lieu/log/facegreet.log` (xoay vòng) và in ra cửa sổ.
 
 ## 4. Kiến trúc
 
+Giao diện là **ứng dụng một trang** (`web/index.html` + `web/js/ung-dung.js`): đổi màn hình không tải lại trang, có chuyển cảnh 150 đến 300 ms, tắt khi hệ điều hành bật "giảm chuyển động". Đường dẫn: `/`, `/dang-nhap`, `/cong`, `/quan-tri/tong-quan|nhan-vien|nhat-ky|cai-dat|sao-luu|danh-gia`. Máy chủ vẫn kiểm quyền cho từng đường dẫn và từng API.
+
+Màn hình cổng chạy **hai luồng độc lập**:
+
 ```
-Trình duyệt (HTML + JS thuần, Three.js)          Máy chủ FastAPI (app.py)
-  web/index.html     trang mở đầu 3D               backend/may_chu.py    API, phân quyền, CSRF, WebSocket /ws
-  web/dang-nhap.html                                backend/dich_vu.py    nghiệp vụ: nhân viên, cổng, hàng chờ, nhật ký
-  web/cong.html  --- POST ảnh JPEG mỗi 0,2 s -->    backend/nhan_dien.py  YuNet (tìm mặt) -> căn mặt -> model tinh chỉnh (vector 512)
-                 <-- kết quả + sự kiện WebSocket --                       + model chống giả mạo (thật / ảnh in / màn hình)
-  web/quan-tri.html                                 backend/bao_mat.py    mật khẩu scrypt, phiên trong CSDL, khóa đăng nhập
-                                                    backend/ma_hoa.py     mã hóa Fernet ảnh và vector khuôn mặt
-                                                    backend/csdl.py       SQLite (WAL) + migrations/*.sql
-                                                    backend/sao_luu.py    sao lưu / khôi phục có kiểm tra
-                                                    backend/camera_gia.py camera giả DEMO
+Trình duyệt                                                Máy chủ FastAPI (app.py)
+  camera (640x480, 30 hình/giây)
+     │ requestVideoFrameCallback
+     ▼
+  LUỒNG THEO MẶT (không chờ mạng)
+  web/js/bam-mat/bo-phat-hien.worker.js  MediaPipe BlazeFace trong Web Worker
+  web/js/bam-mat/theo-doi.js             gán mã vết (IoU), Kalman dự đoán, mờ dần khi mất dấu
+  canvas phủ lên video                   vẽ khung mỗi lần trình duyệt vẽ (~60 lần/giây)
+     │ ảnh mặt đã cắt nhỏ, theo mã vết                     LUỒNG NHẬN DIỆN
+     │ (chỉ khi vết mới, chưa chắc, mất dấu, hoặc định kỳ)
+     ├── POST /api/cong/nhan_dien?vet= ─────────────────►  backend/xu_ly_nen.py  hàng đợi 1 chỗ, bỏ ảnh cũ, luồng riêng
+     │                                                      backend/nhan_dien.py  YuNet -> căn mặt -> model tinh chỉnh (512)
+     │   ◄── tên, độ tin cậy, trạng thái cửa ───────────                        + chống giả mạo (thật / in / màn hình)
+     │       (gắn vào khung theo mã vết, không kéo khung)  backend/dich_vu.py    chính sách mở cửa, nhật ký, hàng chờ
+     ├── POST /api/cong/vet (vị trí các vết) ───────────►  backend/bat_thuong.py luật đi kèm, lảng vảng
+     └── WebSocket /ws ◄── sự kiện: người lạ, yêu cầu, cảnh báo, giả mạo, chào
+                                                            backend/bao_mat.py    mật khẩu scrypt, phiên, khóa đăng nhập, CSRF
+                                                            backend/ma_hoa.py     mã hóa Fernet ảnh và vector khuôn mặt
+                                                            backend/csdl.py       SQLite (WAL) + migrations/*.sql
+                                                            backend/sao_luu.py    sao lưu / khôi phục có kiểm tra
 ```
 
-- **Nhận diện:** mỗi khung hình, YuNet tìm mặt và 5 điểm mốc; mặt được căn về 112×112 và đưa qua `model_tinh_chinh.onnx` (MobileNetV2 tinh chỉnh ở notebook `01.ipynb`) để lấy vector 512 chiều; so khoảng cách cosin với các vector đã đăng ký (ngưỡng mặc định 0.57). Kết luận chỉ đưa ra khi 3 khung liên tiếp giống nhau.
+- **Nhận diện:** YuNet tìm mặt và 5 điểm mốc trong ảnh cắt; mặt được căn về 112×112 và đưa qua `model_tinh_chinh.onnx` (MobileNetV2 tinh chỉnh ở notebook `01.ipynb`) để lấy vector 512 chiều; so khoảng cách cosin với từng ảnh đã đăng ký và lấy ảnh gần nhất (ngưỡng mặc định 0.57; cách so với vector trung bình đã được đo ở `docs/danh_gia.md` mục 4 nhưng chưa đổi, vì cải thiện quá nhỏ). Kết luận chỉ đưa ra khi 3 lần liên tiếp giống nhau.
+- **Chính sách mở cửa:** tự mở chỉ khi là nhân viên đang hoạt động, người thật, đủ số lần xác nhận và độ giống vượt ngưỡng tự mở cửa (0,55). Nhận ra nhưng độ giống thấp hơn thì tạo yêu cầu cho bảo vệ duyệt. Nhận diện thất bại: nhập mã nhân viên (bảo vệ đối chiếu rồi duyệt) hoặc gọi bảo vệ.
 - **Chống giả mạo:** model ONNX 3 lớp trên vùng mặt mở rộng 1,5 lần; điểm "người thật" dưới 0.6 thì coi là giả mạo.
+- **Quyền riêng tư:** ảnh người lạ được lưu thì mặt người khác trong ảnh bị làm mờ.
 - **Dữ liệu:** `du_lieu/facegreet.db` (SQLite). Ảnh và vector khuôn mặt mã hóa bằng khóa `du_lieu/khoa_ma_hoa.key`. Ảnh người lạ tự xóa sau N ngày.
-- **Thời gian thực:** WebSocket `/ws` đẩy sự kiện (người lạ mới, đã xử lý, giả mạo, chào) tới mọi màn hình; mất kết nối thì tự nối lại với thời gian chờ tăng dần.
+- **Thời gian thực:** WebSocket `/ws` đẩy sự kiện tới mọi màn hình; mất kết nối thì tự nối lại với thời gian chờ tăng dần.
 
 ### Thư mục
 
@@ -119,11 +141,12 @@ Trình duyệt (HTML + JS thuần, Three.js)          Máy chủ FastAPI (app.py
 |---|---|
 | `app.py`, `chay.sh` | chạy máy chủ / cài đặt và chạy |
 | `backend/` | mã máy chủ, `migrations/` |
-| `web/` | giao diện; `vendor/three/` (Three.js r172, MIT); `font/` (Be Vietnam Pro, OFL) |
+| `web/` | giao diện: `index.html` (khung ứng dụng), `views/` (khuôn từng màn hình), `js/trang/` (mã từng màn hình), `js/bam-mat/` (luồng theo mặt); `vendor/three/` (Three.js r172, MIT); `vendor/mediapipe/` (MediaPipe Tasks Vision, Apache 2.0); `font/` (Be Vietnam Pro, OFL) |
+| `danh_gia/` | bài đo mục I (nhận diện, khung bám, chống giả mạo, bất thường); kết quả ở `danh_gia/ket_qua/` |
 | `mo_hinh/` | 3 model ONNX |
 | `mau_demo/mat/` | 5 ảnh mặt tổng hợp cho camera giả |
 | `tests/` | pytest cho API; `tests/e2e/` Playwright |
-| `docs/` | tiến độ, giả định, kiểm kê, ảnh chụp, bằng chứng chạy test |
+| `docs/` | tiến độ, giả định, kiểm kê, đánh giá chất lượng, ảnh chụp, bằng chứng chạy test |
 | `00_tai_du_lieu.ipynb`, `01.ipynb`, `02.ipynb` | notebook huấn luyện và đánh giá model (giữ từ bản trước) |
 | `du_lieu/` | tạo khi chạy, **không** đưa lên git |
 
@@ -137,7 +160,13 @@ Mọi API trả JSON; lỗi có dạng `{"loi": "câu tiếng Việt nói rõ c�
 | `POST /api/dang_nhap` | công khai | `{ten_dang_nhap, mat_khau}` → đặt cookie, trả vai trò và mã CSRF |
 | `GET /api/phien/kiem_tra` | công khai | phiên hiện tại hoặc `null` |
 | `POST /api/dang_xuat` | đã đăng nhập | hủy phiên |
-| `POST /api/cong/khung?may=` | bảo vệ, quản trị | gửi một ảnh JPEG, nhận các mặt, tên, lời chào, điểm người thật |
+| `POST /api/cong/nhan_dien?may=&vet=` | bảo vệ, quản trị | gửi ảnh mặt đã cắt (JPEG) của một vết, nhận tên, độ giống, điểm người thật, lời chào, trạng thái cửa |
+| `POST /api/cong/vet` | bảo vệ, quản trị | `{may, vet: [...]}` vị trí các vết mặt hiện tại (cho luật đi kèm, lảng vảng) |
+| `POST /api/cong/nhap_ma` | bảo vệ, quản trị | `{may, ma_nv}` tạo yêu cầu cho bảo vệ đối chiếu |
+| `POST /api/cong/goi_bao_ve` | bảo vệ, quản trị | `{may}` tạo yêu cầu gọi bảo vệ |
+| `GET /api/yeu_cau?trang_thai=cho_xu_ly\|da_xu_ly_het` | bảo vệ, quản trị | yêu cầu và cảnh báo |
+| `GET /api/yeu_cau/{id}/anh` | bảo vệ, quản trị | ảnh kèm yêu cầu |
+| `POST /api/yeu_cau/{id}/mo_cua`, `/tu_choi`, `/da_xu_ly` | bảo vệ, quản trị | xử lý yêu cầu |
 | `GET /api/cong/trang_thai` | bảo vệ, quản trị | máy cổng nào đang gửi hình, model |
 | `GET /api/nguoi_la?trang_thai=cho_duyet\|tat_ca` | bảo vệ, quản trị | hàng chờ người lạ |
 | `GET /api/nguoi_la/{id}/anh` | bảo vệ, quản trị | ảnh người lạ (410 nếu đã quá hạn và bị xóa) |
@@ -151,9 +180,10 @@ Mọi API trả JSON; lỗi có dạng `{"loi": "câu tiếng Việt nói rõ c�
 | `GET /api/ra_vao?tu=&den=&loai=&tim=&trang=` | quản trị | nhật ký, 50 dòng một trang |
 | `GET /api/ra_vao.csv` | quản trị | nhật ký dạng CSV (cùng bộ lọc) |
 | `GET /api/thong_ke` | quản trị | số liệu tổng quan |
-| `GET`, `PATCH /api/cai_dat` | quản trị | ngưỡng nhận diện và các cài đặt khác |
+| `GET`, `PATCH /api/cai_dat` | quản trị | ngưỡng nhận diện, ngưỡng tự mở cửa, giây lảng vảng, giây đi kèm và các cài đặt khác |
+| `GET /api/danh_gia` | quản trị | số đo đánh giá chất lượng (đọc `danh_gia/ket_qua/*.json`) |
 | `GET /api/sao_luu`, `POST /api/khoi_phuc` | quản trị | tải bản sao lưu, khôi phục (thân là file zip) |
-| `GET /api/camera_gia`, `GET /api/camera_gia/{canh}/{i}` | bảo vệ, quản trị | thông tin và khung hình camera giả |
+| `GET /api/camera_gia`, `GET /api/camera_gia/anh/{ten}` | bảo vệ, quản trị | danh sách cảnh và ảnh mặt tổng hợp; khung hình camera giả dựng ở trình duyệt |
 | `WS /ws` | đã đăng nhập | sự kiện thời gian thực |
 
 ## 6. Kiểm thử
@@ -167,9 +197,32 @@ Mọi API trả JSON; lỗi có dạng `{"loi": "câu tiếng Việt nói rõ c�
 
 - `tests/test_*.py`: API, quyền của từng đường dẫn, đường lỗi (dữ liệu sai, thiếu quyền, camera mất, model lỗi, CSDL bị khóa, upload quá lớn, đăng nhập sai nhiều lần, sao lưu hỏng).
 - `tests/e2e/test_1..5`: Playwright bấm thật trên Chromium với máy chủ thật: các luồng chính, webcam giả lập, mất kết nối.
+- `tests/e2e/test_7_luong_vong_2.py`: nhập mã, gọi bảo vệ, cảnh báo đi kèm, điều hướng không tải lại trang, bấm liên tục, khung bám mặt vẽ mỗi khung hình, trang Đánh giá.
 - `tests/e2e/test_6_giao_dien.py`: kiểm bố cục ở 360, 768, 1280, 1920 px (tràn, cắt chữ, đè nhau, tương phản, bàn phím). Đặt `FACEGREET_LUU_ANH=1` để lưu ảnh chụp vào `docs/anh/`.
 
 Lần chạy gần nhất: 198 test qua, xem [docs/bang_chung/pytest_toan_bo.txt](docs/bang_chung/pytest_toan_bo.txt).
+
+### Số liệu đánh giá (mục I)
+
+Chạy lại: `python -m danh_gia.do_nhan_dien`, `python -m danh_gia.do_khung_bam --nhan sau --lan 5`, `python -m danh_gia.do_chong_gia_mao`, `python -m danh_gia.do_bat_thuong` (dùng python trong `.venv`; bài nhận diện và chống giả mạo tải LFW lúc chạy nên cần mạng). Kết quả hiện ở Quản trị → Đánh giá; giải thích đầy đủ ở [docs/danh_gia.md](docs/danh_gia.md).
+
+| Chỉ số | Trước | Sau |
+|---|---|---|
+| Độ trễ khung bám mặt (trung vị / p90) | 136 / 176 ms | -32 / 12 ms (khung dự đoán đi trước một chút) |
+| Số lần vẽ khung mỗi giây | 4,7 | 56,8 |
+| Thời gian khung rơi khỏi mặt khi mặt chạy nhanh | 61,2 % | 1,0 % |
+
+| Model (LFW, 30 người quen, 634 ảnh người lạ) | Nhận đúng | FRR | FAR | AUC |
+|---|---|---|---|---|
+| SFace (gốc, đối chứng) | 100 % | 0 % | 0,31 % | 0,9977 |
+| Tinh chỉnh (đang dùng, ngưỡng 0,57) | 98,67 % | 1,33 % | 0,63 % | 0,9975 |
+
+| Chống giả mạo (ảnh tấn công mô phỏng) | Tỉ lệ chặn |
+|---|---|
+| Người thật bị chặn nhầm | 0,83 % |
+| Ảnh in / màn hình điện thoại / video phát lại | 33,3 % / 29,5 % / 31,3 % |
+
+Luật bất thường (đi kèm, lảng vảng): 9/9 cảnh video giả cho đúng cảnh báo. Mọi số đo trên máy đám mây Linux, Chromium không màn hình, chưa đo trên Windows và webcam thật.
 
 ## 7. Ảnh chụp
 
@@ -179,6 +232,7 @@ Lần chạy gần nhất: 198 test qua, xem [docs/bang_chung/pytest_toan_bo.txt
 | Phát hiện giả mạo ![](docs/anh/cong_gia_mao_1280.jpg) | Quản trị: tổng quan ![](docs/anh/quan_tri_tong-quan_1280.jpg) |
 | Nhân viên ![](docs/anh/quan_tri_nhan-vien_1280.jpg) | Chụp 5 góc ![](docs/anh/quan_tri_hop_chup_1280.jpg) |
 | Điện thoại 360 px ![](docs/anh/cong_360.jpg) | Nhật ký ![](docs/anh/quan_tri_nhat-ky_1280.jpg) |
+| Đánh giá chất lượng ![](docs/anh/quan_tri_danh-gia_1280.jpg) | Yêu cầu, cảnh báo ![](docs/anh/cong_yeu_cau_1280.jpg) |
 
 Đủ mọi trang ở 4 cỡ màn hình: thư mục `docs/anh/`.
 

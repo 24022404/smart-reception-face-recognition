@@ -122,8 +122,101 @@ Bắt đầu từ bản vòng 1 (commit `8b70063`). Ưu tiên của người dù
 |---|---|---|
 | Cài lại từ đầu (`python3.12 -m venv`, `requirements-dev.txt`) | OK | |
 | Toàn bộ test của vòng 1 | **198 passed in 332.28s** | `pytest -q` |
-| Đo khung bám mặt bản vòng 1 (số gốc) | khung cập nhật **4,6 lần/giây**, IoU trung bình với mặt thật **0,314**, **61,7 %** thời gian khung nằm lệch khỏi mặt (IoU < 0,3), độ trễ trung vị **192 ms**, p90 **768 ms** | `danh_gia/do_khung_bam.py --nhan truoc` (3 lần, lấy trung vị), `danh_gia/ket_qua/khung_bam_truoc.json` |
+| Đo khung bám mặt bản vòng 1 (số gốc) | khung cập nhật **4,6 lần/giây**, IoU trung bình với mặt thật **0,314**, **61,7 %** thời gian khung nằm lệch khỏi mặt (IoU < 0,3), độ trễ trung vị **136 ms**, p90 **176 ms** (lần đo đầu ghi 192 ms / 768 ms bằng cách đo cũ theo mốc thời gian không đồng bộ; đã đo lại cả bản cũ lẫn bản mới bằng cùng một cách đo theo quỹ đạo tâm, xem V2 - Giai đoạn 3) | `danh_gia/do_khung_bam.py --nhan truoc` (3 lần, lấy trung vị), `danh_gia/ket_qua/khung_bam_truoc.json` |
 
 Nguyên nhân chậm (đọc mã): trình duyệt gửi NGUYÊN khung hình 640px lên máy chủ mỗi 200 ms, máy chủ tìm mặt + nhận diện + chống giả mạo xong mới trả khung, trình duyệt chỉ vẽ khi có kết quả. Khung vì vậy luôn chờ nhận diện, cập nhật ~5 lần/giây và đứng yên giữa hai lần.
 
 Bài đo dùng video thử 30 hình/giây dựng từ ảnh mặt tổng hợp, mặt chạy nhanh tới ~1250 điểm ảnh/giây, có đoạn nhảy vị trí và đoạn không có mặt; số thứ tự khung mã hóa trong ảnh để biết chính xác khung nào đang hiện. Mô tả đầy đủ ở đầu file `danh_gia/do_khung_bam.py`.
+
+## V2 - Giai đoạn 1-2: Backend tách luồng nhận diện — XONG
+| Việc | Bằng chứng |
+|---|---|
+| `POST /api/cong/nhan_dien?vet=` nhận ảnh mặt đã cắt (không còn gửi cả khung), trả tên + độ tin cậy gắn theo mã vết | `tests/test_cong.py` |
+| Xử lý nặng chạy ở luồng riêng, hàng đợi 1 chỗ, ảnh mới thay ảnh đang chờ | `test_hang_doi_chi_giu_anh_moi_nhat` |
+| Chính sách mở cửa: tự mở khi độ giống vượt ngưỡng tự mở cửa và đủ số khung xác nhận; còn lại chờ bảo vệ | `tests/test_cong.py`, `tests/test_yeu_cau_bat_thuong.py` |
+| Dự phòng khi nhận diện thất bại: nhập mã nhân viên, gọi bảo vệ (bảng `yeu_cau`, migration `0002`) | `tests/test_yeu_cau_bat_thuong.py`, e2e `test_7` |
+| Luật đi kèm và lảng vảng, ngưỡng chỉnh ở Cài đặt | `tests/test_yeu_cau_bat_thuong.py` |
+| Làm mờ mặt không liên quan trong ảnh người lạ được lưu | `test_nguoi_khong_lien_quan_bi_lam_mo_trong_anh_luu` |
+| CSDL của bản vòng 1 được nâng cấp, giữ dữ liệu | `test_csdl_cua_ban_truoc_duoc_nang_cap` |
+
+## V2 - Giai đoạn 3: Khung bám mặt (mục J) — XONG trên Chromium đám mây
+- **Luồng theo mặt:** MediaPipe FaceDetector chạy trong Web Worker (`web/js/bam-mat/`), đọc khung bằng `requestVideoFrameCallback`.
+- **Theo dõi:** ghép vết bằng IoU, Kalman vận tốc không đổi; mất dấu thì giữ 100 ms rồi mờ dần 150 ms.
+- **Vẽ:** canvas phủ lên video. Nhãn "Đang nhận diện…" hiện ngay rồi đổi thành tên.
+
+| Chỉ số (trung vị) | Trước | Sau | Mục tiêu |
+|---|---|---|---|
+| Độ trễ khung | 136 ms | -32 ms | < 50 ms ✓ |
+| p90 | 176 ms | 12 ms | ✓ |
+| Lần vẽ mỗi giây | 4,7 | 56,8 | ≥ 30 ✓ |
+| Thời gian khung rơi khỏi mặt | 61,2 % | 1,0 % | ✓ |
+
+Chi tiết theo đoạn: `docs/danh_gia.md` mục 2, file `danh_gia/ket_qua/khung_bam_*.json`.
+
+**Cách đo đã sửa trong quá trình làm:**
+- Lần đầu đo độ trễ theo mốc thời gian giữa lần vẽ và khung video. Cách này bị răng cưa vì hai đồng hồ lệch nhau. Đổi sang đối chiếu quỹ đạo tâm có hiệu chỉnh chu kỳ làm tươi.
+- Đo lại cả bản cũ bằng cùng cách, nên số "trước" đổi từ 192 ms thành 136 ms.
+
+**Giới hạn:** chưa đo trên Windows, máy yếu, webcam thật.
+
+## V2 - Giai đoạn 4: Frontend ứng dụng một trang + hiệu ứng (mục K) — XONG
+- **Định tuyến:** History API trong `web/js/ung-dung.js`. Các trang là `web/views/*.html` cộng module `web/js/trang/*.js`.
+- **Đường dẫn mới:** `/`, `/dang-nhap`, `/cong`, `/quan-tri/<mục>`. Đường dẫn cũ `.html` chuyển 301 sang đường dẫn mới.
+- **Kiểm quyền ở máy chủ:** chưa đăng nhập thì chuyển 303 sang `/dang-nhap?tiep=`. Sai vai trò thì trả 403, trang không có thì trả 404.
+- **Hiệu ứng** (`web/css/hieu-ung.css`, `web/js/hieu-ung.js`):
+  - Chuyển trang 150 đến 300 ms, dùng transform và opacity, tuân theo prefers-reduced-motion.
+  - Khung chờ (skeleton), số đếm lên, thanh tiến trình.
+  - Hộp thoại và thông báo hiện, ẩn mượt; danh sách thêm, bớt có chuyển động.
+- **Bằng chứng (e2e `test_7_luong_vong_2.py`):**
+  - `test_chuyen_man_hinh_khong_tai_lai_va_giu_bo_loc`: đổi màn hình không tải lại trang, giữ bộ lọc khi quay lại, tiêu đề đúng.
+  - `test_bam_lien_tuc_khong_treo_hop_thoai`: bấm liên tục không để hộp thoại mở sai.
+
+## V2 - Giai đoạn 5: Cải tiến có số liệu (mục I) — XONG
+- Kết quả đầy đủ ở `docs/danh_gia.md` và trang Quản trị → Đánh giá.
+- **Điểm yếu báo thẳng:**
+  - Model tinh chỉnh không tốt hơn SFace trên LFW.
+  - Chống giả mạo chỉ chặn khoảng 30 % tấn công mô phỏng.
+
+## V2 - Giai đoạn 6: Kiểm kê nút — XONG
+- `docs/kiem_ke_chuc_nang.md` đã thêm các phần tử mới. Quét hai chiều lại, kết quả ghi ở cuối file đó.
+
+## V2 - Giai đoạn 7: End-to-end — XONG
+Các test cũ đổi theo đường dẫn mới. Mọi thay đổi test kèm lý do:
+
+| Test | Đổi gì | Vì sao (không nới điều kiện) |
+|---|---|---|
+| `test_quyen.py` | kỳ vọng đường dẫn `/cong`, `/quan-tri/...`, 301 từ `.html`, 303 khi chưa đăng nhập | thiết kế URL đổi sang ứng dụng một trang; vẫn kiểm đủ ba trường hợp: chưa đăng nhập, sai vai trò, đúng vai trò |
+| e2e `cho='**/cong.html'` thành `'**/cong'` | đường dẫn mới | như trên |
+| `test_cong.py`: `/api/cong/khung` thành `/api/cong/nhan_dien?vet=` | API cũ gửi cả khung đã bỏ | thêm test tham số sai, ảnh không có mặt |
+| `test_loi_he_thong.py` | migration có thêm `0002` | thêm test nâng cấp CSDL vòng 1 |
+| e2e mất kết nối máy chủ | trước: kỳ vọng lớp "Mất camera"; nay: kỳ vọng "Mất kết nối tới máy chủ" ở trạng thái nhận diện, bộ theo mặt và camera vẫn chạy, nối lại thì "Nhận diện: sẵn sàng" | hình và khung bám giờ chạy ở trình duyệt, không phụ thuộc máy chủ (mục J1); lớp "Mất camera" chỉ còn cho mất camera thật |
+| `test_6` tổng quan | 6 thẻ thành 7 thẻ | thêm thẻ "Yêu cầu, cảnh báo chờ xử lý" |
+| `test_6` bộ kiểm đè nhau | bỏ qua cặp phần tử chỉ đè nhau vì chân hộp thoại dính đáy (sticky) khi hộp thoại cuộn | chân dính đáy cố ý nằm trên nội dung đang cuộn; vẫn kiểm mọi cặp khác, kể cả đầu trang dính |
+
+Test mới (`test_7`, 7 test):
+- Nhập mã nhân viên, gọi bảo vệ, cảnh báo đi kèm hiện cho bảo vệ.
+- Ứng dụng một trang không tải lại trang.
+- Bấm liên tục và hộp thoại.
+- Khung bám mặt vẽ ≥ 50 lần trong 2 giây và chạy ngang > 150 px.
+- Trang Đánh giá.
+
+## V2 - Giai đoạn 8: Giao diện 4 cỡ — XONG
+- `test_6_giao_dien.py`: **48 passed** ở 360, 768, 1280, 1920 px.
+- Thêm kiểm trang Đánh giá, tab Yêu cầu và hộp nhập mã.
+- Ảnh: `docs/anh/*.jpg`, đã tự xem lại.
+
+Lỗi tìm thấy và đã sửa:
+1. Ô chọn cảnh tràn ở hộp chụp ảnh 5 góc (360 px). Sửa: `min-width: 0` cho ô chọn.
+2. Ở 360 px, đầu trang dính của màn hình cổng cao khoảng 170 px và che lời chào khi cuộn. Sửa: đầu trang không dính ở màn dưới 480 px.
+3. Tab "Yêu cầu, cảnh báo" bị bẻ chữ và cắt chữ "Đã xử lý" ở 360 px. Sửa: tab xuống dòng nguyên khối.
+
+## V2 - Lỗi phát hiện khi đang làm (luật A7) — đã sửa
+| Lỗi | Phát hiện khi | Sửa |
+|---|---|---|
+| Console đầy log INFO của MediaPipe | e2e kiểm console | lọc đúng mẫu log INFO/W của MediaPipe trong Worker |
+| Báo "đi kèm" nhầm khi người lạ đã rời hình trước lúc cửa mở | bài đo bất thường, cảnh tổng hợp | chỉ tính người còn trong hình lúc cửa mở; thêm test |
+| Chụp đăng ký báo "không thấy mặt" ở camera giả | e2e đăng ký | camera giả thiếu ảnh góc thẳng `moi01_thang` |
+| Hộp thoại đang mờ đi vẫn bấm được (nút "Khôi phục" trùng) | e2e sao lưu | `inert` khi đang đóng, mở lại thì hủy lệnh đóng |
+| Lỗi trang "Cannot read properties of null (reading 'dung')" khi đổi cảnh camera giả nhanh | e2e bấm liên tục | chặn đua trong `batGia` |
+| Bấm Quay lại trong trình duyệt ở trang quản trị: hộp thoại vẫn mở | e2e ứng dụng một trang | đổi mục thì đóng hộp thoại |
+| Tiêu đề tab trình duyệt hiện "Quản trị" thay vì tên mục | e2e ứng dụng một trang | tiêu đề tính theo mục hiện tại |

@@ -39,3 +39,15 @@ Các chi tiết hướng dẫn dự án không nói rõ. Mỗi mục ghi điều
 ## Notebook và dữ liệu khuôn mặt
 25. **Gỡ ảnh mặt người thật khỏi output của notebook.** `00_tai_du_lieu.ipynb`, `01.ipynb`, `02.ipynb` trên main có 4 hình chứa ảnh khuôn mặt từ bộ dữ liệu LFW (người thật, người của công chúng). Điều kiện F6 cấm dữ liệu khuôn mặt thật trong git, nên các hình đó được thay bằng một dòng chữ; mã và mọi output dạng chữ giữ nguyên, biểu đồ ngưỡng trong `02.ipynb` giữ nguyên. Cần lại hình cho báo cáo thì chạy lại ô tương ứng, hoặc lấy bản cũ: `git checkout 71458a4 -- 00_tai_du_lieu.ipynb 01.ipynb 02.ipynb`.
 26. **Dữ liệu của bản cũ không được chuyển sang.** Bản cũ lưu ở `du_lieu/danh_ba.db`, `du_lieu/vu_viec.db` với định dạng khác. Bản mới tạo `du_lieu/facegreet.db` riêng và không đọc dữ liệu cũ. `XOA_TRUOC_KHI_GIAI_NEN.txt` hướng dẫn cất hoặc xóa dữ liệu cũ.
+
+## Vòng 2
+27. **Mốc "model gốc" khi so độ chính xác là SFace (OpenCV Zoo)**, không phải ArcFace qua deepface của bản cũ. Dự án đã bỏ TensorFlow nên không chạy lại được model cũ; SFace là model công khai cùng loại mà notebook 01/02 đã so. Kết quả: SFace tốt hơn model tinh chỉnh một chút trên LFW (`docs/danh_gia.md`).
+28. **Giữ ngưỡng nhận diện 0,57 và ngưỡng tự mở cửa 0,55** sau khi đo: 0,57 chặt hơn mức nhận nhầm 1 % (0,605), đổi 0,6 điểm nhận đúng lấy nửa số người lạ bị nhận nhầm. Ở cổng văn phòng, cho nhầm người lạ vào tệ hơn bắt nhân viên nhìn lại camera.
+29. **Giữ cách so với ảnh đăng ký gần nhất**, chưa đổi sang vector trung bình: trên dữ liệu thử, vector trung bình chỉ sửa 1 lượt bỏ sót và thêm 1 lượt nhận nhầm.
+30. **Nhập mã nhân viên không tự mở cửa.** Ai cũng có thể biết mã của người khác, nên mã chỉ tạo yêu cầu để bảo vệ đối chiếu mặt trên camera rồi bấm "Mở cửa".
+31. **Bộ phát hiện mặt ở trình duyệt là MediaPipe BlazeFace (tầm gần)**, chạy trong Web Worker, nằm sẵn trong `web/vendor/mediapipe/` để chạy không cần mạng. Khung của nó to và thấp hơn khung YuNet một chút (lệch cố định); máy chủ vẫn dùng YuNet trên ảnh cắt để căn mặt nên không ảnh hưởng nhận diện.
+32. **Khi mất dấu mặt**, khung giữ vị trí dự đoán 100 ms (chịu được một hai khung hình bị rớt) rồi mờ dần 150 ms.
+33. **Ảnh mặt gửi lên máy chủ** là ô vuông rộng gấp 2 lần khung mặt (để có chỗ cho bộ chống giả mạo nhìn vùng quanh mặt), cạnh tối đa 256 px, JPEG chất lượng 0,85. Mỗi lần chỉ gửi một ảnh; ưu tiên vết mới, rồi vết đang xác minh, rồi kiểm lại định kỳ vết đã kết luận.
+34. **Luật đi kèm:** chỉ tính người còn trong hình lúc cửa mở hoặc xuất hiện trong N giây sau (mặc định 4). Người đã rời khỏi hình trước đó không thể đi qua cửa nên không tính.
+35. **Đường dẫn cũ `.html`** (bản vòng 1) chuyển 301 sang đường dẫn mới để dấu trang cũ vẫn dùng được.
+36. **Bộ kiểm bố cục bỏ qua cặp đè nhau giữa chân hộp thoại dính đáy và nội dung cuộn bên dưới nó**: đó là thiết kế (chân hộp thoại luôn thấy nút Lưu). Mọi cặp khác vẫn bị kiểm.

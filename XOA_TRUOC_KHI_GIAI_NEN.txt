@@ -1,12 +1,30 @@
 FaceGreet bản hoàn thiện: DANH SÁCH CẦN XÓA TRƯỚC KHI GIẢI NÉN
 ==============================================================
 
-Giải nén đè KHÔNG tự xóa file cũ. Các file và thư mục dưới đây thuộc bản cũ (main, commit 71458a4),
-bản mới không dùng nữa. Để lại thì không làm hỏng chương trình, nhưng gây rối và có thể chứa dữ liệu khuôn mặt cũ.
+Giải nén đè KHÔNG tự xóa file cũ. Các file và thư mục dưới đây thuộc bản cũ (main, commit 71458a4) hoặc bản
+hoàn thiện vòng 1 (các trang web/*.html riêng lẻ, nay đã gộp thành ứng dụng một trang), bản mới không dùng nữa. Để lại thì không làm hỏng chương trình, nhưng gây rối và có thể chứa dữ liệu khuôn mặt cũ.
 
 CÁCH NHANH (Git Bash, đứng ở thư mục gốc repo, TRƯỚC khi giải nén):
 
     while IFS= read -r f; do case "$f" in ""|"#"*) ;; *) rm -rf -- "$f" ;; esac; done < <(sed -n '/^--- BẮT ĐẦU ---$/,/^--- HẾT ---$/p' XOA_TRUOC_KHI_GIAI_NEN.txt | sed '1d;$d')
+
+Giải nén trước rồi mới chạy lệnh trên cũng được: không file nào trong danh sách nằm trong gói mới.
+Hoặc xóa bằng tay từng dòng trong danh sách.
+
+1) Mã và tài nguyên của bản cũ, 2) môi trường Python cũ (.venv của bản cũ có tensorflow và nhiều bản
+opencv chồng nhau; ./chay.sh mới cũng tự nhận ra và tạo lại, nhưng xóa trước thì nhanh và chắc hơn).
+
+--- BẮT ĐẦU ---
+web/403.html
+web/404.html
+web/cong.html
+web/dang-nhap.html
+web/js/cong.js
+web/js/dang-nhap.js
+web/js/quan-tri.js
+web/js/trang-chu.js
+web/quan-tri.html
+--- HẾT ---$/p' XOA_TRUOC_KHI_GIAI_NEN.txt | sed '1d;$d')
 
 Giải nén trước rồi mới chạy lệnh trên cũng được: không file nào trong danh sách nằm trong gói mới.
 Hoặc xóa bằng tay từng dòng trong danh sách.
