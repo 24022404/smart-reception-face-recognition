@@ -128,8 +128,8 @@ function phanBenVung(d) {
     'Cùng ảnh thử của người quen, biến đổi theo từng điều kiện; tỉ lệ nhận đúng tên ở ngưỡng đã chọn của mỗi model.',
     bang('Tỉ lệ nhận đúng theo điều kiện', ['Điều kiện', ...d.mo_hinh],
       d.dieu_kien.map((k) => [k.ten, ...d.mo_hinh.map((m) => pt(d.ket_qua[m][k.ma]))])),
-    bang('Cách đăng ký (model tinh chỉnh)', ['Cách', 'Nhận đúng', 'Nhận nhầm người lạ'],
-      d.dang_ky.map((k) => [k.ten, pt(k.do_chinh_xac), pt(k.far, 2)])),
+    bang('Cách đăng ký (model tinh chỉnh, mỗi cách chọn ngưỡng riêng cho cùng mức nhận nhầm 1%)', ['Cách', 'Ngưỡng', 'Nhận đúng', 'Nhận nhầm người lạ'],
+      d.dang_ky.map((k) => [k.ten, so(k.nguong, 3), pt(k.do_chinh_xac), pt(k.far, 2)])),
     ghiChu(d.ghi_chu));
 }
 

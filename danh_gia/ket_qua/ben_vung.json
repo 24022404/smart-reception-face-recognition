@@ -1,0 +1,100 @@
+{
+ "thoi_diem": "2026-12-06 10:19",
+ "mo_hinh": [
+  "SFace (gốc)",
+  "Tinh chỉnh"
+ ],
+ "dieu_kien": [
+  {
+   "ma": "goc",
+   "ten": "Ảnh gốc"
+  },
+  {
+   "ma": "thieu_sang",
+   "ten": "Thiếu sáng (độ sáng còn 22%, có nhiễu)"
+  },
+  {
+   "ma": "mo",
+   "ten": "Mờ (Gaussian, sigma 2,5)"
+  },
+  {
+   "ma": "mat_nho",
+   "ten": "Mặt nhỏ (thu 4 lần rồi phóng lại, mặt khoảng 28 px)"
+  },
+  {
+   "ma": "khau_trang",
+   "ten": "Khẩu trang tổng hợp"
+  },
+  {
+   "ma": "thang",
+   "ten": "Mặt nhìn thẳng (ảnh gốc)"
+  },
+  {
+   "ma": "nghieng",
+   "ten": "Mặt nghiêng (ảnh gốc)"
+  }
+ ],
+ "ket_qua": {
+  "SFace (gốc)": {
+   "goc": 1.0,
+   "thieu_sang": 0.9867,
+   "mo": 0.9933,
+   "mat_nho": 1.0,
+   "khau_trang": 1.0,
+   "thang": 1.0,
+   "nghieng": 1.0
+  },
+  "Tinh chỉnh": {
+   "goc": 0.9933,
+   "thieu_sang": 0.94,
+   "mo": 0.9667,
+   "mat_nho": 0.96,
+   "khau_trang": 0.9333,
+   "thang": 0.9921,
+   "nghieng": 1.0
+  }
+ },
+ "so_anh": {
+  "thu": 150,
+  "thang": 127,
+  "nghieng": 23
+ },
+ "dang_ky": [
+  {
+   "cach": "mot_anh",
+   "ten": "1 ảnh đăng ký mỗi người",
+   "nguong": 0.67,
+   "do_chinh_xac": 0.9933,
+   "frr": 0.0067,
+   "bo_sot": 0.0067,
+   "goi_sai_ten": 0.0,
+   "far": 0.0094
+  },
+  {
+   "cach": "gan_nhat",
+   "ten": "5 ảnh, so với ảnh gần nhất (cách cũ)",
+   "nguong": 0.605,
+   "do_chinh_xac": 0.9933,
+   "frr": 0.0067,
+   "bo_sot": 0.0067,
+   "goi_sai_ten": 0.0,
+   "far": 0.0126
+  },
+  {
+   "cach": "trung_binh",
+   "ten": "5 ảnh, so với vector trung bình",
+   "nguong": 0.63,
+   "do_chinh_xac": 1.0,
+   "frr": 0.0,
+   "bo_sot": 0.0,
+   "goi_sai_ten": 0.0,
+   "far": 0.0157
+  }
+ ],
+ "ghi_chu": [
+  "150 ảnh thử của 30 người quen (nửa kiểm tra). Ảnh bị biến đổi rồi chạy lại cả tìm mặt lẫn nhận diện; không tìm thấy mặt tính là không nhận ra.",
+  "Mặt nghiêng: ước theo vị trí mũi so với giữa hai mắt (lệch quá 0,18 khoảng cách hai mắt): 23 ảnh nghiêng, 127 ảnh thẳng.",
+  "Khẩu trang là hình vẽ tổng hợp che từ dưới mũi tới cằm, không phải ảnh người đeo khẩu trang thật.",
+  "Cách đăng ký: mỗi cách chọn lại ngưỡng riêng cho cùng mức nhận nhầm người lạ 1%, rồi so tỉ lệ nhận đúng."
+ ]
+}

@@ -1,0 +1,115 @@
+{
+ "thoi_diem": "2026-12-06 10:25",
+ "lenh": "python -m danh_gia.do_bat_thuong",
+ "cau_hinh": {
+  "giay_lang_vang": 20,
+  "giay_di_kem": 4
+ },
+ "canh": [
+  {
+   "ma": "tong_hop",
+   "ten": "Tổng hợp: nhân viên, người lạ, ảnh trên điện thoại",
+   "giay_video": 26.0,
+   "ky_vong": [],
+   "canh_bao": [],
+   "dung": true,
+   "giay_canh_bao": null,
+   "cua_da_mo": true
+  },
+  {
+   "ma": "nhan_vien",
+   "ten": "Nhân viên DEMO đi vào",
+   "giay_video": 7,
+   "ky_vong": [],
+   "canh_bao": [],
+   "dung": true,
+   "giay_canh_bao": null,
+   "cua_da_mo": true
+  },
+  {
+   "ma": "nguoi_la",
+   "ten": "Người lạ DEMO đi vào",
+   "giay_video": 7,
+   "ky_vong": [],
+   "canh_bao": [],
+   "dung": true,
+   "giay_canh_bao": null,
+   "cua_da_mo": false
+  },
+  {
+   "ma": "gia_mao",
+   "ten": "Giơ ảnh nhân viên trên màn hình điện thoại",
+   "giay_video": 7,
+   "ky_vong": [],
+   "canh_bao": [],
+   "dung": true,
+   "giay_canh_bao": null,
+   "cua_da_mo": false
+  },
+  {
+   "ma": "nhanh",
+   "ten": "Nhân viên DEMO di chuyển nhanh (thử khung bám mặt)",
+   "giay_video": 8,
+   "ky_vong": [],
+   "canh_bao": [],
+   "dung": true,
+   "giay_canh_bao": null,
+   "cua_da_mo": false
+  },
+  {
+   "ma": "di_kem",
+   "ten": "Nhân viên DEMO và người lạ đi cùng (thử cảnh báo đi kèm)",
+   "giay_video": 9,
+   "ky_vong": [
+    "đi kèm"
+   ],
+   "canh_bao": [
+    "đi kèm"
+   ],
+   "dung": true,
+   "giay_canh_bao": 5.75,
+   "cua_da_mo": true
+  },
+  {
+   "ma": "lang_vang",
+   "ten": "Người lạ DEMO đứng lảng vảng trước cổng (thử cảnh báo)",
+   "giay_video": 40,
+   "ky_vong": [
+    "lảng vảng"
+   ],
+   "canh_bao": [
+    "lảng vảng"
+   ],
+   "dung": true,
+   "giay_canh_bao": 20.0,
+   "cua_da_mo": false
+  },
+  {
+   "ma": "dang_ky",
+   "ten": "Người mới DEMO xoay mặt (để thử đăng ký)",
+   "giay_video": 10,
+   "ky_vong": [],
+   "canh_bao": [],
+   "dung": true,
+   "giay_canh_bao": null,
+   "cua_da_mo": false
+  },
+  {
+   "ma": "trong",
+   "ten": "Không có ai",
+   "giay_video": 3,
+   "ky_vong": [],
+   "canh_bao": [],
+   "dung": true,
+   "giay_canh_bao": null,
+   "cua_da_mo": false
+  }
+ ],
+ "so_canh_dung": 9,
+ "so_canh": 9,
+ "ghi_chu": [
+  "9/9 cảnh cho đúng cảnh báo mong đợi (có cảnh báo khi cần, không cảnh báo nhầm ở cảnh bình thường).",
+  "Cảnh là video giả dựng từ mặt tổng hợp, quỹ đạo đơn giản. Chưa thử với người thật đi qua cổng: người đứng chờ bạn, người đi ngang sát nhau có thể gây cảnh báo nhầm; bảo vệ là người quyết định cuối.",
+  "Đi kèm chỉ xét được khi cửa mở nhờ nhận diện (cảnh có nhân viên DEMO đã đăng ký). Thời điểm cảnh báo đi kèm là lúc hết cửa sổ xét sau khi cửa mở."
+ ]
+}

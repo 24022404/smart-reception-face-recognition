@@ -3,9 +3,10 @@
 Đầu vào: các vết mặt (mã theo dõi do luồng theo mặt ở trình duyệt gán) gửi lên định kỳ, và các lần
 xác thực (cửa mở cho một nhân viên). Hai luật:
 
-1. ĐI KÈM: sau khi cửa mở cho một nhân viên lúc t, nếu trong khoảng [t - W, t + W] (W = giay_di_kem) có
-   thêm người KHÁC trước camera mà người đó không tự xác thực được trước khi khoảng này kết thúc, thì báo
-   "k người qua cửa với một lần xác thực". Kết luận lúc khoảng kết thúc, để người đi cùng kịp được nhận diện.
+1. ĐI KÈM: cửa mở cho một nhân viên lúc t. Người KHÁC đang đứng trước camera lúc cửa mở, hoặc xuất hiện trong
+   W giây sau đó (W = giay_di_kem), mà không tự xác thực được trước khi hết W giây, thì báo
+   "k người qua cửa với một lần xác thực". Người đã rời khỏi hình trước khi cửa mở không tính (không thể qua cửa).
+   Kết luận lúc hết W giây, để người đi cùng kịp được nhận diện.
 2. LẢNG VẢNG: một người (vết mặt) có mặt liên tục trước camera từ N giây trở lên (N = giay_lang_vang) mà
    không phải nhân viên đã được nhận ra thì báo một lần cho vết đó.
 """
@@ -77,8 +78,8 @@ class LuatBatThuong:
         v = self.vet.setdefault(vet_id, Vet(dau=luc, cuoi=luc, lien_tuc_tu=luc))
         v.danh_tinh, v.da_xac_thuc = 'nhan_vien', True
         lx = LanXacThuc(vet_id, luc, ten)
-        for vid, k in self.vet.items():          # người đã đứng đó trong W giây trước khi cửa mở
-            if vid != vet_id and k.cuoi >= luc - self.giay_di_kem:
+        for vid, k in self.vet.items():          # người đang đứng đó lúc cửa mở (mất dấu ngắn vẫn tính)
+            if vid != vet_id and k.cuoi >= luc - GIAY_DUT_QUANG:
                 lx.nguoi_khac.add(vid)
         self.cho_ket_luan.append(lx)
 

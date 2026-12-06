@@ -27,3 +27,6 @@ sao_luu*.zip
 test-results/
 playwright-report/
 facegreet-hoan-thien.zip
+
+# Dữ liệu đánh giá tải lúc chạy (ảnh LFW có mặt người thật, model đối chứng): không đưa lên git
+danh_gia/du_lieu/

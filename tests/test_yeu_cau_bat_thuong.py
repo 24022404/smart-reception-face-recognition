@@ -51,6 +51,15 @@ def test_hai_nhan_vien_cung_xac_thuc_khong_phai_di_kem():
     assert phat(luat, [(t, [1, 2]) for t in (3, 5, 6.5)]) == []
 
 
+def test_nguoi_da_roi_di_truoc_khi_cua_mo_khong_tinh_di_kem():
+    # cảnh "tong_hop": người giơ điện thoại rời khỏi hình 2,5 giây trước khi nhân viên tới và cửa mở
+    luat = LuatBatThuong(giay_lang_vang=60, giay_di_kem=4)
+    phat(luat, [(t * 0.5, [5]) for t in range(0, 10)])          # vết 5 thấy tới giây 4,5
+    luat.cap_nhat([6], 7.0)
+    luat.xac_thuc(6, 'Trần Quốc Bảo', 7.0)
+    assert phat(luat, [(t, [6]) for t in (8, 9, 10, 11.5)]) == []
+
+
 def test_nguoi_den_sau_khoang_thoi_gian_khong_tinh_di_kem():
     luat = LuatBatThuong(giay_lang_vang=60, giay_di_kem=4)
     luat.cap_nhat([1], 0)
