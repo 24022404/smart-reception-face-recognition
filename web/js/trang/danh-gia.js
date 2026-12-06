@@ -151,7 +151,7 @@ function phanKhungBam(truoc, sau) {
     bang(null, ['Số đo', 'Trước (vòng 1)', 'Sau (vòng 2)'],
       dong.map(([ten, k, f]) => [ten, f(tv(k, truoc)), sau ? f(tv(k, sau)) : 'chưa đo'])),
     sau ? '' : chuaDo(lenh),
-    ghiChu([...(truoc?.ghi_chu || []), ...(sau?.ghi_chu || [])]));
+    ghiChu(sau?.ghi_chu || truoc?.ghi_chu));
 }
 
 function phanChongGiaMao(d) {

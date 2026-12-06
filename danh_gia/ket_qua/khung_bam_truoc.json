@@ -200,5 +200,11 @@
    }
   }
  ],
- "moi_truong": "Chromium không màn hình (Playwright), máy ảo Linux trên đám mây, webcam giả lập từ file video"
+ "moi_truong": "Chromium không màn hình (Playwright), máy ảo Linux trên đám mây, webcam giả lập từ file video",
+ "ghi_chu": [
+  "Độ trễ so theo mốc \"lúc hiện trên màn hình\": mốc khung video là expectedDisplayTime, mốc lần vẽ cộng thêm một chu kỳ làm tươi (16,7 ms). Sai số của cách đo khoảng ±1 chu kỳ làm tươi.",
+  "Bản mới dự đoán vị trí mặt tới đúng lúc khung video hiện ra (Kalman vận tốc không đổi), nên khung có thể đi trước mặt một chút (độ trễ âm).",
+  "IoU của bản mới không lên tới 1 kể cả khi mặt đứng yên (khoảng 0,69) vì bộ phát hiện ở trình duyệt (BlazeFace) vẽ khung mặt to và thấp hơn YuNet dùng làm chuẩn; lệch cố định này không phải trễ và được trừ ra khi tính độ trễ.",
+  "Đo trên Chromium không màn hình trong máy ảo Linux trên đám mây (không GPU). Chưa đo trên Windows và webcam thật."
+ ]
 }
