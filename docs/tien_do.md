@@ -110,3 +110,20 @@ Sau khi sửa các mục trên, chạy lại toàn bộ e2e: **68 passed**; test
 ## Giai đoạn 8: Đóng gói — XONG
 - Gói `facegreet-hoan-thien.zip` ở thư mục gốc repo, tạo từ đúng các file git đang theo dõi trên nhánh `hoan-thien` + `XOA_TRUOC_KHI_GIAI_NEN.txt`. Không có `.venv`, `__pycache__`, `du_lieu/`, `.db`, `.key`, `.git` (trình tạo gói tự kiểm và dừng nếu gặp). `chay.sh` quyền 755, mọi `.sh`/`.py` dùng LF.
 - Kiểm tra theo H4: `docs/bang_chung/kiem_tra_goi.md` (repo main + .venv và dữ liệu cũ giả lập, giải nén đè, chạy đúng lệnh xóa trong file, `./chay.sh` lần 1 và lần 2, bấm các luồng chính, bỏ qua bước xóa .venv, cổng bận).
+
+---
+
+# VÒNG 2 (nâng cấp): khung bám mặt, SPA + hiệu ứng, cải tiến có số liệu
+
+Bắt đầu từ bản vòng 1 (commit `8b70063`). Ưu tiên của người dùng: khung bám mặt nhanh (mục J), điều hướng không tải lại trang + hiệu ứng (mục K), cải tiến có số liệu trước/sau (mục I).
+
+## V2 - Giai đoạn 0: khảo sát lại — XONG
+| Việc | Kết quả | Bằng chứng |
+|---|---|---|
+| Cài lại từ đầu (`python3.12 -m venv`, `requirements-dev.txt`) | OK | |
+| Toàn bộ test của vòng 1 | **198 passed in 332.28s** | `pytest -q` |
+| Đo khung bám mặt bản vòng 1 (số gốc) | khung cập nhật **4,6 lần/giây**, IoU trung bình với mặt thật **0,314**, **61,7 %** thời gian khung nằm lệch khỏi mặt (IoU < 0,3), độ trễ trung vị **192 ms**, p90 **768 ms** | `danh_gia/do_khung_bam.py --nhan truoc` (3 lần, lấy trung vị), `danh_gia/ket_qua/khung_bam_truoc.json` |
+
+Nguyên nhân chậm (đọc mã): trình duyệt gửi NGUYÊN khung hình 640px lên máy chủ mỗi 200 ms, máy chủ tìm mặt + nhận diện + chống giả mạo xong mới trả khung, trình duyệt chỉ vẽ khi có kết quả. Khung vì vậy luôn chờ nhận diện, cập nhật ~5 lần/giây và đứng yên giữa hai lần.
+
+Bài đo dùng video thử 30 hình/giây dựng từ ảnh mặt tổng hợp, mặt chạy nhanh tới ~1250 điểm ảnh/giây, có đoạn nhảy vị trí và đoạn không có mặt; số thứ tự khung mã hóa trong ảnh để biết chính xác khung nào đang hiện. Mô tả đầy đủ ở đầu file `danh_gia/do_khung_bam.py`.

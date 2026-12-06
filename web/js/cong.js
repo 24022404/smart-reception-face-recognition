@@ -104,6 +104,7 @@ function veKhung(mats) {
   const g = lop.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, r.width, r.height);
+  if (window.__FG_DO) window.__FG_DO.push({ t: performance.now(), mat: ketQuaCuoi ? mats.map((m) => m.box) : [] });
   if (!mats.length || !ketQuaCuoi) return;
   const [w, h] = ketQuaCuoi.kich_thuoc;
   const v = vungHienThi(lop, w, h);

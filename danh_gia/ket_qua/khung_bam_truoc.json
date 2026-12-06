@@ -1,0 +1,181 @@
+{
+ "nhan": "truoc",
+ "thoi_diem": "2026-12-06 09:24:37",
+ "so_lan": 3,
+ "trung_vi": {
+  "hinh_moi_giay_video": 30.1,
+  "lan_ve_khung_moi_giay": 4.6,
+  "iou_trung_binh": 0.314,
+  "ti_le_khung_roi_mat": 0.617,
+  "do_tre_ms_trung_vi": 191.8,
+  "do_tre_ms_p90": 768.2
+ },
+ "cac_lan": [
+  {
+   "so_khung_video_hien": 448,
+   "hinh_moi_giay_video": 30.1,
+   "lan_ve_khung_moi_giay": 4.6,
+   "lan_trinh_duyet_ve_moi_giay": 59.9,
+   "iou_trung_binh": 0.32,
+   "ti_le_khung_roi_mat": 0.597,
+   "do_tre_ms_trung_vi": 191.8,
+   "do_tre_ms_p90": 743.6,
+   "so_mau_do_tre": 41,
+   "theo_doan": {
+    "nhay": {
+     "iou_tb": 0.509,
+     "ti_le_roi_mat": 0.403,
+     "ti_le_con_khung_khi_khong_mat": null,
+     "so_mau": 124
+    },
+    "vong_tron": {
+     "iou_tb": 0.077,
+     "ti_le_roi_mat": 0.93,
+     "ti_le_con_khung_khi_khong_mat": null,
+     "so_mau": 201
+    },
+    "khong_co_mat": {
+     "iou_tb": null,
+     "ti_le_roi_mat": null,
+     "ti_le_con_khung_khi_khong_mat": 0.017,
+     "so_mau": 59
+    },
+    "di_vao": {
+     "iou_tb": 0.579,
+     "ti_le_roi_mat": 0.21,
+     "ti_le_con_khung_khi_khong_mat": null,
+     "so_mau": 119
+    },
+    "rung_nhanh": {
+     "iou_tb": 0.332,
+     "ti_le_roi_mat": 0.504,
+     "ti_le_con_khung_khi_khong_mat": null,
+     "so_mau": 117
+    },
+    "dung_yen": {
+     "iou_tb": 0.818,
+     "ti_le_roi_mat": 0.016,
+     "ti_le_con_khung_khi_khong_mat": null,
+     "so_mau": 63
+    },
+    "lac_ngang_nhanh": {
+     "iou_tb": 0.108,
+     "ti_le_roi_mat": 0.877,
+     "ti_le_con_khung_khi_khong_mat": null,
+     "so_mau": 179
+    }
+   }
+  },
+  {
+   "so_khung_video_hien": 449,
+   "hinh_moi_giay_video": 30.0,
+   "lan_ve_khung_moi_giay": 4.7,
+   "lan_trinh_duyet_ve_moi_giay": 60.1,
+   "iou_trung_binh": 0.314,
+   "ti_le_khung_roi_mat": 0.621,
+   "do_tre_ms_trung_vi": 178.3,
+   "do_tre_ms_p90": 768.2,
+   "so_mau_do_tre": 42,
+   "theo_doan": {
+    "nhay": {
+     "iou_tb": 0.466,
+     "ti_le_roi_mat": 0.524,
+     "ti_le_con_khung_khi_khong_mat": null,
+     "so_mau": 124
+    },
+    "vong_tron": {
+     "iou_tb": 0.071,
+     "ti_le_roi_mat": 0.94,
+     "ti_le_con_khung_khi_khong_mat": null,
+     "so_mau": 200
+    },
+    "khong_co_mat": {
+     "iou_tb": null,
+     "ti_le_roi_mat": null,
+     "ti_le_con_khung_khi_khong_mat": 0.033,
+     "so_mau": 60
+    },
+    "di_vao": {
+     "iou_tb": 0.586,
+     "ti_le_roi_mat": 0.208,
+     "ti_le_con_khung_khi_khong_mat": null,
+     "so_mau": 120
+    },
+    "rung_nhanh": {
+     "iou_tb": 0.299,
+     "ti_le_roi_mat": 0.579,
+     "ti_le_con_khung_khi_khong_mat": null,
+     "so_mau": 121
+    },
+    "dung_yen": {
+     "iou_tb": 0.88,
+     "ti_le_roi_mat": 0.0,
+     "ti_le_con_khung_khi_khong_mat": null,
+     "so_mau": 61
+    },
+    "lac_ngang_nhanh": {
+     "iou_tb": 0.116,
+     "ti_le_roi_mat": 0.845,
+     "ti_le_con_khung_khi_khong_mat": null,
+     "so_mau": 181
+    }
+   }
+  },
+  {
+   "so_khung_video_hien": 450,
+   "hinh_moi_giay_video": 30.1,
+   "lan_ve_khung_moi_giay": 4.6,
+   "lan_trinh_duyet_ve_moi_giay": 60.1,
+   "iou_trung_binh": 0.314,
+   "ti_le_khung_roi_mat": 0.617,
+   "do_tre_ms_trung_vi": 195.0,
+   "do_tre_ms_p90": 788.1,
+   "so_mau_do_tre": 41,
+   "theo_doan": {
+    "nhay": {
+     "iou_tb": 0.465,
+     "ti_le_roi_mat": 0.528,
+     "ti_le_con_khung_khi_khong_mat": null,
+     "so_mau": 127
+    },
+    "vong_tron": {
+     "iou_tb": 0.08,
+     "ti_le_roi_mat": 0.935,
+     "ti_le_con_khung_khi_khong_mat": null,
+     "so_mau": 199
+    },
+    "khong_co_mat": {
+     "iou_tb": null,
+     "ti_le_roi_mat": null,
+     "ti_le_con_khung_khi_khong_mat": 0.017,
+     "so_mau": 60
+    },
+    "di_vao": {
+     "iou_tb": 0.613,
+     "ti_le_roi_mat": 0.158,
+     "ti_le_con_khung_khi_khong_mat": null,
+     "so_mau": 120
+    },
+    "rung_nhanh": {
+     "iou_tb": 0.267,
+     "ti_le_roi_mat": 0.622,
+     "ti_le_con_khung_khi_khong_mat": null,
+     "so_mau": 119
+    },
+    "dung_yen": {
+     "iou_tb": 0.874,
+     "ti_le_roi_mat": 0.0,
+     "ti_le_con_khung_khi_khong_mat": null,
+     "so_mau": 62
+    },
+    "lac_ngang_nhanh": {
+     "iou_tb": 0.104,
+     "ti_le_roi_mat": 0.844,
+     "ti_le_con_khung_khi_khong_mat": null,
+     "so_mau": 179
+    }
+   }
+  }
+ ],
+ "moi_truong": "Chromium không màn hình (Playwright), máy ảo Linux trên đám mây, webcam giả lập từ file video"
+}
