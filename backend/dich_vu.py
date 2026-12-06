@@ -719,6 +719,7 @@ class DichVu:
                 'nguoi_la_hom_nay': dem('SELECT COUNT(*) FROM nguoi_la WHERE lan_dau >= ?', hom_nay),
                 'cho_duyet': dem("SELECT COUNT(*) FROM nguoi_la WHERE trang_thai = 'cho_duyet'"),
                 'gia_mao_hom_nay': dem("SELECT COUNT(*) FROM ra_vao WHERE loai = 'gia_mao' AND thoi_diem >= ?", hom_nay),
+                'yeu_cau_cho': dem("SELECT COUNT(*) FROM yeu_cau WHERE trang_thai = 'cho_xu_ly'"),
             }
             ra['gio_den_hom_nay'] = [dict(r) for r in kn.execute(
                 "SELECT ten_hien_thi AS ho_ten, MIN(thoi_diem) AS gio_den FROM ra_vao WHERE loai = 'nhan_vien' "

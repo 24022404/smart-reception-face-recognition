@@ -7,8 +7,8 @@ const R_VI_TRI = 4;        // nhiễu đo của tâm (px²): bộ phát hiện l
 const Q_CO = 4e-3;         // cỡ khung đổi chậm hơn vị trí nhiều
 const R_CO = 9;
 const DU_DOAN_TOI_DA_MS = 120;   // không ngoại suy quá xa khi bộ phát hiện chậm
-export const MAT_DAU_MS = 180;   // quá ngần này không thấy lại thì coi là mất dấu, khung mờ dần
-export const MO_DAN_MS = 160;    // thời gian khung mờ dần khi mất dấu
+export const MAT_DAU_MS = 100;   // 3 khung hình ở 30 hình/giây: quá ngần này không thấy lại thì coi là mất dấu, khung mờ dần
+export const MO_DAN_MS = 150;    // thời gian khung mờ dần khi mất dấu
 const NHAN_LAI_MS = 600;         // mặt xuất hiện lại gần chỗ cũ trong khoảng này: giữ mã vết (giữ tên đã nhận)
 
 class Kalman1D {

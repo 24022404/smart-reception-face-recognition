@@ -3,6 +3,14 @@
 // thư viện, file wasm và model nằm sẵn trong web/vendor/mediapipe.
 import { FaceDetector, FilesetResolver } from '../../vendor/mediapipe/vision_bundle.mjs';
 
+// Thư viện wasm của MediaPipe in nhật ký nội bộ (dòng "INFO: …", "W1206 …") ra console.error/warn.
+// Đó không phải lỗi; chỉ lọc đúng các dòng có mẫu nhật ký của MediaPipe/TFLite, lỗi thật vẫn hiện.
+const NHAT_KY_NOI_BO = /^(INFO: |[IW]\d{4} \d\d:\d\d:\d\d\.\d+ +\d+ [\w.]+:\d+\] )/;
+for (const muc of ['error', 'warn', 'info', 'log']) {
+  const goc = console[muc].bind(console);
+  console[muc] = (...ts) => { if (!(typeof ts[0] === 'string' && NHAT_KY_NOI_BO.test(ts[0]))) goc(...ts); };
+}
+
 let boPhatHien = null;
 let nguongDiem = 0.5;
 

@@ -1,7 +1,9 @@
 """Máy chủ web FastAPI: API, WebSocket, phục vụ trang tĩnh. Quyền được kiểm tra ở đây, không dựa vào giao diện."""
 import asyncio
 import contextlib
+import json
 import logging
+import re
 import secrets
 import threading
 import time
@@ -30,12 +32,37 @@ from .thoi_gian_thuc import TramPhat
 log = logging.getLogger('facegreet.may_chu')
 # Windows đôi khi khai báo sai kiểu file .js/.css trong registry -> trình duyệt từ chối chạy module
 mimetypes.add_type('text/javascript', '.js')
+mimetypes.add_type('text/javascript', '.mjs')
+mimetypes.add_type('application/wasm', '.wasm')
 mimetypes.add_type('text/css', '.css')
 mimetypes.add_type('font/woff2', '.woff2')
 mimetypes.add_type('image/svg+xml', '.svg')
 PHIEN_BAN = '2.0.0'
 COOKIE = 'fg_phien'
-TRANG_CAN_DANG_NHAP = {'/cong.html': ('quan_tri', 'bao_ve'), '/quan-tri.html': ('quan_tri',)}
+# Ứng dụng một trang: mọi đường dẫn màn hình trả cùng index.html, trình duyệt tự dựng màn hình.
+# Quyền vẫn kiểm ở máy chủ: chưa đăng nhập thì chuyển tới /dang-nhap, sai vai trò thì mã 403 (trang hiện báo lỗi).
+TUYEN_SPA = [(re.compile(r'^/$'), None), (re.compile(r'^/dang-nhap$'), None),
+             (re.compile(r'^/cong$'), ('quan_tri', 'bao_ve')),
+             (re.compile(r'^/quan-tri(?:/(?:tong-quan|nhan-vien|nhat-ky|cai-dat|sao-luu|danh-gia))?$'), ('quan_tri',))]
+DUONG_CU = {'/index.html': '/', '/dang-nhap.html': '/dang-nhap', '/cong.html': '/cong', '/quan-tri.html': '/quan-tri'}
+
+
+THU_MUC_KET_QUA = THU_MUC_WEB.parent / 'danh_gia' / 'ket_qua'
+PHAN_DANH_GIA = ('nhan_dien', 'ben_vung', 'khung_bam_truoc', 'khung_bam_sau', 'chong_gia_mao', 'bat_thuong')
+
+
+def doc_ket_qua_danh_gia():
+    ra = {}
+    for ten in PHAN_DANH_GIA:
+        f = THU_MUC_KET_QUA / f'{ten}.json'
+        try:
+            ra[ten] = json.loads(f.read_text(encoding='utf-8'))
+        except FileNotFoundError:
+            ra[ten] = None
+        except (OSError, ValueError) as e:
+            log.error('Không đọc được %s: %s', f, e)
+            ra[ten] = {'loi': f'File {f.name} bị hỏng, chạy lại lệnh đo để tạo lại.'}
+    return ra
 
 
 class Loi(Exception):
@@ -216,8 +243,10 @@ def tao_ung_dung(ch: CauHinh = None, nap_mo_hinh=True):
     @app.exception_handler(StarletteHTTPException)
     async def _http(request, e):
         if e.status_code == 404:
-            return tra_loi(404, 'Không tìm thấy địa chỉ này.') if request.url.path.startswith('/api/') else \
-                FileResponse(THU_MUC_WEB / '404.html', status_code=404)
+            duong = request.url.path
+            if duong.startswith('/api/') or '.' in duong.rsplit('/', 1)[-1]:
+                return tra_loi(404, 'Không tìm thấy địa chỉ này.')
+            return FileResponse(THU_MUC_WEB / 'index.html', status_code=404)
         if e.status_code == 405:
             return tra_loi(405, 'Phương thức không được hỗ trợ cho địa chỉ này.')
         return tra_loi(e.status_code, str(e.detail))
@@ -239,7 +268,7 @@ def tao_ung_dung(ch: CauHinh = None, nap_mo_hinh=True):
             r = await call_next(request)
         except CsdlBan:
             r = tra_loi(503, 'Cơ sở dữ liệu đang bận (bị chương trình khác khóa). Thử lại sau vài giây.')
-        if duong.startswith('/api/') or duong.endswith('.html') or duong == '/':
+        if duong.startswith(('/api/', '/js/', '/css/', '/views/')) or '.' not in duong.rsplit('/', 1)[-1] or duong.endswith('.html'):
             r.headers['Cache-Control'] = 'no-store'
         r.headers['X-Content-Type-Options'] = 'nosniff'
         r.headers['X-Frame-Options'] = 'DENY'
@@ -439,6 +468,11 @@ def tao_ung_dung(ch: CauHinh = None, nap_mo_hinh=True):
     def thong_ke(nd=Depends(quan_tri)):
         return dv.thong_ke()
 
+    @app.get('/api/danh_gia')
+    def danh_gia(nd=Depends(quan_tri)):
+        """Số đo chất lượng do các lệnh trong danh_gia/ ghi ra (không tính lại ở đây, không có số mặc định)."""
+        return doc_ket_qua_danh_gia()
+
     # ---------------- cài đặt ----------------
     @app.get('/api/cai_dat')
     def lay_cai_dat(nd=Depends(quan_tri)):
@@ -514,14 +548,18 @@ def tao_ung_dung(ch: CauHinh = None, nap_mo_hinh=True):
         p = '/' + duong
         if p.startswith('/api/'):
             raise StarletteHTTPException(404)
-        if p in TRANG_CAN_DANG_NHAP:
-            nd = phien.doc_phien(request.cookies.get(COOKIE))
-            if nd is None:
-                return RedirectResponse('/dang-nhap.html?tiep=' + quote(p), status_code=303)
-            if nd['vai_tro'] not in TRANG_CAN_DANG_NHAP[p]:
-                return FileResponse(THU_MUC_WEB / '403.html', status_code=403)
-        if p == '/':
-            p = '/index.html'
+        if p in DUONG_CU:
+            q = request.url.query
+            return RedirectResponse(DUONG_CU[p] + ('?' + q if q else ''), status_code=301)
+        for mau, vai in TUYEN_SPA:
+            if mau.match(p):
+                if vai:
+                    nd = phien.doc_phien(request.cookies.get(COOKIE))
+                    if nd is None:
+                        return RedirectResponse('/dang-nhap?tiep=' + quote(p), status_code=303)
+                    if nd['vai_tro'] not in vai:
+                        return FileResponse(THU_MUC_WEB / 'index.html', status_code=403)
+                return FileResponse(THU_MUC_WEB / 'index.html')
         file = (THU_MUC_WEB / p.lstrip('/')).resolve()
         if THU_MUC_WEB.resolve() not in file.parents or not file.is_file():
             raise StarletteHTTPException(404)

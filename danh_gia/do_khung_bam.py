@@ -10,10 +10,12 @@ Cách đo (không đoán):
 3. Trong trang: requestVideoFrameCallback ghi lúc từng khung video được hiển thị (đọc số thứ tự từ dải ô);
    ứng dụng ghi mỗi lần vẽ khung mặt (window.__FG_DO, chỉ bật khi đo).
 4. Tính: IoU giữa khung đang hiện trên màn hình và mặt thật của khung video đang hiện, ở mỗi lần trình duyệt vẽ;
-   độ trễ = thời điểm vẽ khung trừ thời điểm hiển thị khung video mà khung vẽ khớp nhất; số lần vẽ mỗi giây;
-   thời gian khung còn đứng lại sau khi mặt đã rời khỏi hình.
+   độ trễ theo quỹ đạo tâm khung (xem phan_tich); số lần vẽ mỗi giây; phần thời gian khung còn hiện khi
+   mặt đã rời khỏi hình.
 
-Chạy:  python danh_gia/do_khung_bam.py --nhan "sau" [--duong-dan /cong] [--giay 14]
+Chạy:  python -m danh_gia.do_khung_bam --nhan sau --lan 3
+       Bản cũ (vòng 1):  git worktree add /tmp/fg_v1 de1b89d  rồi
+       python -m danh_gia.do_khung_bam --nhan truoc --lan 3 --ma-nguon /tmp/fg_v1 --duong-dan /cong.html --dang-nhap /dang-nhap.html
 Kết quả: in bảng và ghi danh_gia/ket_qua/khung_bam_<nhan>.json
 """
 import argparse
@@ -142,7 +144,11 @@ def phan_tich(chuan, khung_video, ve, raf):
     # bỏ khung đọc sai số (ngoài phạm vi) và giữ thứ tự thời gian
     kv = [k for k in khung_video if 0 <= k['so'] < SO_KHUNG]
     kv.sort(key=lambda k: k['t'])
-    ve.sort(key=lambda k: k['t'])
+    # Mốc của lần vẽ là lúc lệnh vẽ chạy (trong requestAnimationFrame); hình vẽ lên màn hình ở lần làm tươi
+    # kế tiếp. Mốc của khung video (expectedDisplayTime) là lúc khung đó lên màn hình. Để so cùng một mốc
+    # "lúc hiện trên màn hình", cộng thêm một chu kỳ làm tươi vào mốc vẽ (áp dụng như nhau cho bản cũ và mới).
+    chu_ky = statistics.median(b - a for a, b in zip(raf, raf[1:])) if len(raf) > 10 else 1000 / 60
+    ve = sorted(({'t': v['t'] + chu_ky, 'mat': v['mat']} for v in ve), key=lambda k: k['t'])
     if len(kv) < 30 or not ve:
         raise SystemExit(f'Không đủ dữ liệu để tính: {len(kv)} khung video, {len(ve)} lần vẽ.')
     t0, t1 = kv[0]['t'], kv[-1]['t']
@@ -188,23 +194,62 @@ def phan_tich(chuan, khung_video, ve, raf):
         elif boxes:
             d['con_khung_khi_khong_mat'] += 1
 
-    # độ trễ: với mỗi lần vẽ có khung, tìm khung video (trong 1 giây trước đó) có mặt thật khớp nhất
-    tre = []
+    # Độ trễ, đo theo QUỸ ĐẠO TÂM khung (không theo IoU, vì bộ phát hiện ở trình duyệt và YuNet định nghĩa
+    # khung mặt hơi khác nhau: lệch cố định này không phải độ trễ).
+    # 1) Lệch cố định = trung vị (tâm khung vẽ - tâm mặt thật) ở đoạn đứng yên.
+    # 2) Với mỗi lần vẽ trong đoạn chuyển động nhanh, tìm L trong [-100, 400] ms sao cho tâm khung (đã trừ lệch)
+    #    gần nhất với tâm mặt thật của khung video hiển thị lúc (t - L). L là độ trễ của lần vẽ đó.
+    #    L âm nghĩa là khung đi trước mặt (do dự đoán chuyển động).
+    # 3) Ngoài ra ước một độ trễ chung cho cả đoạn: L làm sai số trung bình nhỏ nhất (đối chiếu chéo quỹ đạo).
+    def tam(b):
+        return (b[0] + b[2] / 2, b[1] + b[3] / 2)
+
+    lech_x, lech_y = [], []
+    for v in ve:
+        if not v['mat']:
+            continue
+        so = khung_tai(v['t'])
+        if so is None or chuan[so]['doan'] != 'dung_yen' or not chuan[so]['box']:
+            continue
+        g = tam(chuan[so]['box'])
+        b = max(v['mat'], key=lambda m: iou(m, chuan[so]['box']))
+        c = tam(b)
+        lech_x.append(c[0] - g[0])
+        lech_y.append(c[1] - g[1])
+    lx = statistics.median(lech_x) if lech_x else 0.0
+    ly = statistics.median(lech_y) if lech_y else 0.0
+    CAC_L = list(range(-100, 401, 4))
+    mau_chuyen_dong = []
     for v in ve:
         if not v['mat'] or not (t0 + 500 <= v['t'] <= t1):
             continue
-        b = v['mat'][0]
-        tot, t_tot = 0.0, None
-        for k in kv:
-            if k['t'] > v['t'] + 1 or k['t'] < v['t'] - 1000:
+        so = khung_tai(v['t'])
+        if so is None or chuan[so]['doan'] not in ('lac_ngang_nhanh', 'vong_tron', 'rung_nhanh'):
+            continue
+        sai = []
+        for L in CAC_L:
+            so_l = khung_tai(v['t'] - L)
+            g = chuan[so_l]['box'] if so_l is not None else None
+            if not g or chuan[so_l]['doan'] not in ('lac_ngang_nhanh', 'vong_tron', 'rung_nhanh'):
+                sai.append(None)
                 continue
-            g = chuan[k['so']]['box']
-            s = iou(b, g)
-            if s > tot + 1e-9:
-                tot, t_tot = s, k['t']
-        doan = chuan[khung_tai(v['t']) or 0]['doan']
-        if t_tot is not None and tot > 0.5 and doan in ('lac_ngang_nhanh', 'vong_tron', 'rung_nhanh'):
-            tre.append(v['t'] - t_tot)
+            gx, gy = tam(g)
+            sai.append(min(math.hypot(tam(m)[0] - lx - gx, tam(m)[1] - ly - gy) for m in v['mat']))
+        if sai[CAC_L.index(0)] is not None:
+            mau_chuyen_dong.append(sai)
+    tre = []
+    for sai in mau_chuyen_dong:
+        hop_le = [(e, L) for e, L in zip(sai, CAC_L) if e is not None]
+        if hop_le:
+            tre.append(min(hop_le)[1])
+    tre_chung, sai_tai_0 = None, None
+    if mau_chuyen_dong:
+        tb = []
+        for j, L in enumerate(CAC_L):
+            cot = [s[j] for s in mau_chuyen_dong if s[j] is not None]
+            tb.append((statistics.mean(cot), L) if len(cot) > 0.8 * len(mau_chuyen_dong) else (float('inf'), L))
+        tre_chung = min(tb)[1]
+        sai_tai_0 = statistics.mean(s[CAC_L.index(0)] for s in mau_chuyen_dong)
 
     giay = (t1 - t0) / 1000
     so_ve_co_khung = sum(1 for v in ve if v['mat'] and t0 <= v['t'] <= t1)
@@ -217,6 +262,10 @@ def phan_tich(chuan, khung_video, ve, raf):
         'iou_trung_binh': round(statistics.mean(tong_iou), 3) if tong_iou else 0,
         'ti_le_khung_roi_mat': round(sum(d['roi_mat'] for d in theo_doan.values()) / max(1, len(tong_iou)), 3),
         'do_tre_ms_trung_vi': round(statistics.median(tre), 1) if tre else None,
+        'do_tre_ms_doi_chieu_quy_dao': tre_chung,
+        'sai_lech_tam_px_khi_chuyen_dong': round(sai_tai_0, 1) if sai_tai_0 is not None else None,
+        'lech_co_dinh_px': [round(lx, 1), round(ly, 1)],
+        'chu_ky_lam_tuoi_ms': round(chu_ky, 2),
         'do_tre_ms_p90': round(sorted(tre)[int(0.9 * (len(tre) - 1))], 1) if tre else None,
         'so_mau_do_tre': len(tre),
         'theo_doan': {k: {'iou_tb': round(statistics.mean(d['iou']), 3) if d['iou'] else None,
@@ -235,6 +284,14 @@ def cong_trong():
         return s.getsockname()[1]
 
 
+GHI_CHU = [
+    'Độ trễ so theo mốc "lúc hiện trên màn hình": mốc khung video là expectedDisplayTime, mốc lần vẽ cộng thêm một chu kỳ làm tươi (16,7 ms). Sai số của cách đo khoảng ±1 chu kỳ làm tươi.',
+    'Bản mới dự đoán vị trí mặt tới đúng lúc khung video hiện ra (Kalman vận tốc không đổi), nên khung có thể đi trước mặt một chút (độ trễ âm).',
+    'IoU của bản mới không lên tới 1 kể cả khi mặt đứng yên (khoảng 0,69) vì bộ phát hiện ở trình duyệt (BlazeFace) vẽ khung mặt to và thấp hơn YuNet dùng làm chuẩn; lệch cố định này không phải trễ và được trừ ra khi tính độ trễ.',
+    'Đo trên Chromium không màn hình trong máy ảo Linux trên đám mây (không GPU). Chưa đo trên Windows và webcam thật.',
+]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--nhan', required=True, help='tên lần đo, ví dụ truoc / sau')
@@ -242,6 +299,7 @@ def main():
     ap.add_argument('--dang-nhap', default='/dang-nhap')
     ap.add_argument('--giay', type=float, default=15.0)
     ap.add_argument('--lan', type=int, default=1, help='số lần đo (lấy trung vị các chỉ số chính)')
+    ap.add_argument('--ma-nguon', default=str(GOC), help='thư mục mã nguồn chạy máy chủ (để đo bản cũ, ví dụ một git worktree)')
     a = ap.parse_args()
     from playwright.sync_api import sync_playwright
 
@@ -251,9 +309,9 @@ def main():
     cong = cong_trong()
     env = {**os.environ, 'FACEGREET_DU_LIEU': str(tam / 'du_lieu'), 'FACEGREET_CONG': str(cong),
            'FACEGREET_MO_TRINH_DUYET': '0', 'FACEGREET_CAMERA_GIA': '0', 'PYTHONUTF8': '1'}
-    subprocess.run([sys.executable, '-m', 'backend.khoi_tao'], cwd=GOC, env=env, check=True, capture_output=True)
+    subprocess.run([sys.executable, '-m', 'backend.khoi_tao'], cwd=a.ma_nguon, env=env, check=True, capture_output=True)
     log = open(tam / 'may_chu.log', 'w', encoding='utf-8')
-    may = subprocess.Popen([sys.executable, 'app.py'], cwd=GOC, env=env, stdout=log, stderr=subprocess.STDOUT)
+    may = subprocess.Popen([sys.executable, 'app.py'], cwd=a.ma_nguon, env=env, stdout=log, stderr=subprocess.STDOUT)
     dia_chi = f'http://127.0.0.1:{cong}'
     try:
         for _ in range(150):
@@ -285,6 +343,7 @@ def main():
                 pg.wait_for_timeout(int(a.giay * 1000))
                 du_lieu = pg.evaluate('({kv: window.__FG_KHUNG_VIDEO, ve: window.__FG_DO, raf: window.__FG_RAF})')
                 b.close()
+                (tam / f'tho_{a.nhan}_{lan + 1}.json').write_text(json.dumps({'chuan': chuan, **du_lieu}))
                 kq = phan_tich(chuan, du_lieu['kv'], du_lieu['ve'], du_lieu['raf'])
                 cac_lan.append(kq)
                 print(f'Lần {lan + 1}: {json.dumps({k: v for k, v in kq.items() if k != "theo_doan"}, ensure_ascii=False)}')
@@ -293,11 +352,12 @@ def main():
         may.wait(10)
         log.close()
     chinh = ['hinh_moi_giay_video', 'lan_ve_khung_moi_giay', 'iou_trung_binh', 'ti_le_khung_roi_mat',
-             'do_tre_ms_trung_vi', 'do_tre_ms_p90']
+             'do_tre_ms_trung_vi', 'do_tre_ms_p90', 'do_tre_ms_doi_chieu_quy_dao', 'sai_lech_tam_px_khi_chuyen_dong']
     tong = {k: statistics.median([c[k] for c in cac_lan if c[k] is not None]) if any(c[k] is not None for c in cac_lan)
             else None for k in chinh}
     ket_qua = {'nhan': a.nhan, 'thoi_diem': time.strftime('%Y-%m-%d %H:%M:%S'), 'so_lan': a.lan,
                'trung_vi': tong, 'cac_lan': cac_lan,
+               'ghi_chu': GHI_CHU,
                'moi_truong': 'Chromium không màn hình (Playwright), máy ảo Linux trên đám mây, webcam giả lập từ file video'}
     ra = GOC / 'danh_gia' / 'ket_qua'
     ra.mkdir(parents=True, exist_ok=True)
