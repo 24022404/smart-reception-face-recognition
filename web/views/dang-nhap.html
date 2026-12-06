@@ -1,26 +1,13 @@
-<!doctype html>
-<html lang="vi">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Đăng nhập · FaceGreet</title>
-<link rel="icon" href="/anh/bieu-tuong.svg" type="image/svg+xml">
-<link rel="preload" href="/font/be-vietnam-pro-vietnamese-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/giao-dien.css">
-<link rel="stylesheet" href="/css/dang-nhap.css">
-<script type="module" src="/js/dang-nhap.js"></script>
-</head>
-<body class="trang-dang-nhap">
-<main class="khung-dang-nhap">
+<main class="trang-dang-nhap"><div class="khung-dang-nhap">
   <a class="thuong-hieu" href="/" id="logo"><span class="chi-doc-man-hinh">Về trang chủ</span>FaceGreet</a>
-  <section class="the hop-dang-nhap" aria-labelledby="tieu-de">
+  <section class="the hop-dang-nhap" data-hien-dan aria-labelledby="tieu-de">
     <h1 id="tieu-de">Đăng nhập</h1>
     <p class="phu">Dành cho quản trị viên và bảo vệ trực cổng.</p>
     <div id="thong-diep" class="thong-bao-khung an" role="alert"></div>
     <form id="form-dang-nhap" novalidate>
       <div class="truong">
         <label for="ten">Tên đăng nhập</label>
-        <input id="ten" name="ten_dang_nhap" type="text" autocomplete="username" required maxlength="64" autofocus>
+        <input id="ten" name="ten_dang_nhap" type="text" autocomplete="username" required maxlength="64">
       </div>
       <div class="truong">
         <label for="mat-khau">Mật khẩu</label>
@@ -42,6 +29,4 @@
     </aside>
   </section>
   <a href="/" class="ve-trang-chu">Về trang chủ</a>
-</main>
-</body>
-</html>
+</div></main>

@@ -1,6 +1,7 @@
-// Camera dùng chung cho màn hình cổng và chụp đăng ký: webcam thật, hoặc CAMERA GIẢ (khung hình mẫu DEMO
-// do máy chủ dựng từ ảnh mặt tổng hợp) khi không có webcam hoặc khi máy chủ bật FACEGREET_CAMERA_GIA=1.
+// Camera dùng chung cho màn hình cổng và chụp đăng ký. Cả webcam thật lẫn CAMERA GIẢ đều cho ra một phần tử
+// <video>, nên phần theo mặt và nhận diện chạy y hệt nhau ở hai chế độ.
 import { api } from './chung.js';
+import { CameraGia } from './camera-gia.js';
 
 const LY_DO_WEBCAM = {
   NotFoundError: 'Không tìm thấy webcam trên máy này.',
@@ -20,11 +21,10 @@ export class Camera {
     this.lyDoGia = '';
     this.dsCanh = [];
     this.video = null;
-    this.canvas = null;
     this.luong = null;
-    this.henGio = null;
-    this.chiSo = 0;
+    this.gia = null;
     this.daDung = false;
+    this.phien = 0;
   }
 
   bao(trangThai, chiTiet = '') {
@@ -35,101 +35,103 @@ export class Camera {
   async batDau({ batBuocGia = false } = {}) {
     this.dung();
     this.daDung = false;
+    const phien = ++this.phien;
     this.bao('dang_mo');
-    let thongTin = { bat_buoc: false, canh: [] };
+    let thongTin;
     try {
       thongTin = await api('/api/camera_gia');
     } catch (e) {
       this.bao('loi', e.message);
       return;
     }
+    if (phien !== this.phien) return;
     this.dsCanh = thongTin.canh;
-    if (thongTin.bat_buoc) return this.batGia('Máy chủ đang bật chế độ camera giả (FACEGREET_CAMERA_GIA=1).');
-    if (batBuocGia) return this.batGia('Bạn đã chọn dùng camera giả.');
+    if (thongTin.bat_buoc) { await this.batGia('Máy chủ đang bật chế độ camera giả (FACEGREET_CAMERA_GIA=1).', phien); return; }
+    if (batBuocGia) { await this.batGia('Bạn đã chọn dùng camera giả.', phien); return; }
     if (!window.isSecureContext) {
-      return this.batGia(`Trình duyệt chỉ cho dùng webcam trên https hoặc http://127.0.0.1, còn trang đang mở qua ${location.host}. Mở trang trên chính máy chạy FaceGreet, hoặc đặt máy chủ sau https.`);
+      await this.batGia(`Trình duyệt chỉ cho dùng webcam trên https hoặc http://127.0.0.1, còn trang đang mở qua ${location.host}. Mở trang trên chính máy chạy FaceGreet, hoặc đặt máy chủ sau https.`, phien);
+      return;
     }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      return this.batGia('Trình duyệt này không hỗ trợ webcam.');
-    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { await this.batGia('Trình duyệt này không hỗ trợ webcam.', phien); return; }
+    let luong;
     try {
-      this.luong = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false,
+      // 640x480, 30 hình/giây là đủ cho nhận diện và nhẹ cho bộ phát hiện mặt
+      luong = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 }, facingMode: 'user' }, audio: false,
       });
     } catch (e) {
-      return this.batGia(LY_DO_WEBCAM[e.name] || `Không mở được webcam (${e.name}).`);
+      if (phien === this.phien) await this.batGia(LY_DO_WEBCAM[e.name] || `Không mở được webcam (${e.name}).`, phien);
+      return;
     }
-    if (this.daDung) { this.luong.getTracks().forEach((t) => t.stop()); return undefined; }
+    if (phien !== this.phien || this.daDung) { luong.getTracks().forEach((t) => t.stop()); return; }
     this.cheDo = 'webcam';
+    const track = luong.getVideoTracks()[0];
+    this.khoaPhoiSang(track);
+    track.addEventListener('ended', () => this.bao('mat_camera', 'Webcam vừa bị ngắt (rút dây hoặc ứng dụng khác chiếm).'));
+    await this.gan(luong, 'Hình ảnh trực tiếp từ webcam');
+    this.bao('dang_chay');
+  }
+
+  // Khóa phơi sáng nếu thiết bị cho phép: để camera tự chỉnh 2 giây cho hợp ánh sáng rồi giữ nguyên mức đó,
+  // tránh hình sáng tối nhấp nháy làm bộ phát hiện mặt chập chờn. Thiết bị không hỗ trợ thì bỏ qua.
+  khoaPhoiSang(track) {
+    setTimeout(async () => {
+      try {
+        if (track.readyState !== 'live' || !track.getCapabilities) return;
+        const kn = track.getCapabilities();
+        const hien = track.getSettings();
+        if (kn.exposureMode && kn.exposureMode.includes('manual') && hien.exposureTime) {
+          await track.applyConstraints({ advanced: [{ exposureMode: 'manual', exposureTime: hien.exposureTime }] });
+          this.daKhoaPhoiSang = true;
+        }
+      } catch (e) { /* thiết bị từ chối: giữ phơi sáng tự động */ }
+    }, 2000);
+  }
+
+  async gan(luong, nhan) {
+    this.luong = luong;
     this.video = document.createElement('video');
     this.video.muted = true;
     this.video.playsInline = true;
-    this.video.setAttribute('aria-label', 'Hình ảnh trực tiếp từ webcam');
-    this.video.srcObject = this.luong;
+    this.video.setAttribute('aria-label', nhan);
+    this.video.srcObject = luong;
     this.khung.replaceChildren(this.video);
-    const track = this.luong.getVideoTracks()[0];
-    track.addEventListener('ended', () => this.bao('mat_camera', 'Webcam vừa bị ngắt (rút dây hoặc ứng dụng khác chiếm).'));
     await this.video.play().catch(() => {});
-    this.bao('dang_chay');
-    return undefined;
   }
 
-  async batGia(lyDo) {
+  async batGia(lyDo, phien) {
     this.cheDo = 'gia';
     this.lyDoGia = lyDo;
-    this.canvas = document.createElement('canvas');
-    this.canvas.width = 640;
-    this.canvas.height = 480;
-    this.canvas.setAttribute('role', 'img');
-    this.canvas.setAttribute('aria-label', 'Camera giả: khung hình mẫu DEMO');
-    this.khung.replaceChildren(this.canvas);
-    this.chiSo = 0;
-    this.loiLienTiep = 0;
-    this.bao('dang_chay', lyDo);
-    this.phat();
-  }
-
-  doiCanh(canh) {
-    this.canh = canh;
-    this.chiSo = 0;
-  }
-
-  async phat() {
-    if (this.daDung || this.cheDo !== 'gia') return;
-    const canh = this.dsCanh.find((c) => c.ma === this.canh) || this.dsCanh[0];
-    const batDau = performance.now();
+    this.gia = new CameraGia();
     try {
-      const r = await fetch(`/api/camera_gia/${canh.ma}/${this.chiSo % canh.so_khung}`, { credentials: 'same-origin' });
-      if (!r.ok) throw new Error(String(r.status));
-      const anh = await createImageBitmap(await r.blob());
-      if (this.daDung) return;
-      this.canvas.getContext('2d').drawImage(anh, 0, 0, this.canvas.width, this.canvas.height);
-      anh.close();
-      this.chiSo += 1;
-      if (this.loiLienTiep) { this.loiLienTiep = 0; this.bao('dang_chay', this.lyDoGia); }
+      await this.gia.chonCanh(this.dsCanh.find((c) => c.ma === this.canh) || this.dsCanh[0]);
     } catch (e) {
-      this.loiLienTiep += 1;
-      if (this.loiLienTiep === 3) this.bao('mat_camera', 'Không nhận được khung hình của camera giả từ máy chủ.');
+      this.bao('mat_camera', `Không dựng được camera giả: ${e.message}`);
+      return;
     }
-    const cho = Math.max(0, 1000 / canh.khung_moi_giay - (performance.now() - batDau));
-    this.henGio = setTimeout(() => this.phat(), this.loiLienTiep ? 2000 : cho);
+    if (phien !== this.phien || this.daDung) { this.gia.dung(); return; }
+    await this.gan(this.gia.phat(), 'Camera giả: video mẫu DEMO');
+    this.bao('dang_chay', lyDo);
   }
 
-  nguon() {
-    return this.cheDo === 'webcam' ? this.video : this.canvas;
+  async doiCanh(canh) {
+    this.canh = canh;
+    if (this.gia) {
+      try {
+        await this.gia.chonCanh(this.dsCanh.find((c) => c.ma === canh));
+      } catch (e) {
+        this.bao('mat_camera', `Không dựng được camera giả: ${e.message}`);
+      }
+    }
   }
 
   kichThuoc() {
-    if (this.cheDo === 'webcam' && this.video) return { w: this.video.videoWidth, h: this.video.videoHeight };
-    if (this.canvas) return { w: this.canvas.width, h: this.canvas.height };
-    return { w: 0, h: 0 };
+    return this.video ? { w: this.video.videoWidth, h: this.video.videoHeight } : { w: 0, h: 0 };
   }
 
   sanSang() {
     const { w, h } = this.kichThuoc();
-    if (this.trangThai !== 'dang_chay' || !w || !h) return false;
-    if (this.cheDo === 'webcam') return this.video.readyState >= 2;
-    return this.chiSo > 0;
+    return this.trangThai === 'dang_chay' && w > 0 && h > 0 && this.video.readyState >= 2;
   }
 
   // Chụp khung hình hiện tại thành JPEG (thu nhỏ còn tối đa rongToiDa điểm ảnh chiều ngang)
@@ -140,14 +142,15 @@ export class Camera {
     const c = document.createElement('canvas');
     c.width = Math.round(w * tl);
     c.height = Math.round(h * tl);
-    c.getContext('2d').drawImage(this.nguon(), 0, 0, c.width, c.height);
+    c.getContext('2d').drawImage(this.video, 0, 0, c.width, c.height);
     const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', chatLuong));
     return blob ? { blob, w: c.width, h: c.height } : null;
   }
 
   dung() {
     this.daDung = true;
-    clearTimeout(this.henGio);
+    this.phien += 1;
+    if (this.gia) { this.gia.dung(); this.gia = null; }
     if (this.luong) this.luong.getTracks().forEach((t) => t.stop());
     this.luong = null;
     this.cheDo = null;

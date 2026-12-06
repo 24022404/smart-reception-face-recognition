@@ -1,30 +1,17 @@
-<!doctype html>
-<html lang="vi">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quản trị · FaceGreet</title>
-<link rel="icon" href="/anh/bieu-tuong.svg" type="image/svg+xml">
-<link rel="preload" href="/font/be-vietnam-pro-vietnamese-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/giao-dien.css">
-<link rel="stylesheet" href="/css/quan-tri.css">
-<script type="module" src="/js/quan-tri.js"></script>
-</head>
-<body>
-<a class="bo-qua" href="#noi-dung">Bỏ qua thanh điều hướng</a>
 <header class="dau-trang">
   <a class="thuong-hieu" href="/" id="logo">FaceGreet</a>
   <nav class="menu-chinh" aria-label="Các mục quản trị">
-    <a href="#tong-quan" data-muc="tong-quan">Tổng quan</a>
-    <a href="#nhan-vien" data-muc="nhan-vien">Nhân viên</a>
-    <a href="#nhat-ky" data-muc="nhat-ky">Nhật ký</a>
-    <a href="#cai-dat" data-muc="cai-dat">Cài đặt</a>
-    <a href="#sao-luu" data-muc="sao-luu">Sao lưu</a>
+    <a href="/quan-tri/tong-quan" data-muc="tong-quan">Tổng quan</a>
+    <a href="/quan-tri/nhan-vien" data-muc="nhan-vien">Nhân viên</a>
+    <a href="/quan-tri/nhat-ky" data-muc="nhat-ky">Nhật ký</a>
+    <a href="/quan-tri/cai-dat" data-muc="cai-dat">Cài đặt</a>
+    <a href="/quan-tri/sao-luu" data-muc="sao-luu">Sao lưu</a>
+    <a href="/quan-tri/danh-gia" data-muc="danh-gia">Đánh giá chất lượng</a>
   </nav>
   <div class="day-phai">
     <span id="ket-noi" class="nhan-trang-thai">Đang kết nối…</span>
     <span class="nguoi-dung" id="nguoi-dung"></span>
-    <a class="nut phu nho-gon" href="/cong.html">Màn hình cổng</a>
+    <a class="nut phu nho-gon" href="/cong">Màn hình cổng</a>
     <button class="nut phu nho-gon" type="button" id="nut-dang-xuat">Đăng xuất</button>
   </div>
 </header>
@@ -147,6 +134,16 @@
       </section>
     </div>
   </section>
+
+  <!-- ĐÁNH GIÁ CHẤT LƯỢNG -->
+  <section id="muc-danh-gia" class="muc an" aria-labelledby="h-danh-gia">
+    <div class="dau-muc">
+      <h1 id="h-danh-gia">Đánh giá chất lượng</h1>
+      <button class="nut phu nho-gon" type="button" id="nut-tai-danh-gia">Tải lại</button>
+    </div>
+    <p class="phu">Số đo trước và sau mỗi cải tiến, chạy bằng các lệnh trong thư mục <code>danh_gia/</code> trên cùng bộ dữ liệu. Số nào chưa đo được thì ghi rõ lý do. Chi tiết cách đo: <code>docs/danh_gia.md</code>.</p>
+    <div id="o-danh-gia" class="o-danh-gia" aria-busy="true"></div>
+  </section>
 </main>
 
 <!-- Hộp thoại thêm / sửa nhân viên -->
@@ -203,5 +200,3 @@
   <div class="hop-chan"><button type="button" class="nut phu" id="nut-huy-xac-nhan">Hủy</button>
     <button type="button" class="nut nguy-dac" id="nut-dong-y">Đồng ý</button></div>
 </dialog>
-</body>
-</html>

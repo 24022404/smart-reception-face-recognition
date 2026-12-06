@@ -1,6 +1,12 @@
 // Hàm dùng chung: gọi API, thông báo, trạng thái nút, WebSocket tự nối lại.
 
+import { NHANH, hoatHinh } from './hieu-ung.js';
+
 let phienHienTai = null;
+// Bộ định tuyến (ung-dung.js) đăng ký hàm chuyển trang; trước khi có thì chuyển trang kiểu thường
+let chuyenTrang = (duong) => { location.href = duong; };
+export function datChuyenTrang(ham) { chuyenTrang = ham; }
+export function di(duong, tuyChon) { return chuyenTrang(duong, tuyChon); }
 
 export class LoiApi extends Error {
   constructor(thongBao, ma, duLieu) {
@@ -26,8 +32,9 @@ export async function api(duong, { method = 'GET', json, than, kieu, tho = false
     throw new LoiApi('Mất kết nối tới máy chủ. Kiểm tra máy chủ FaceGreet còn chạy không rồi thử lại.', 0);
   }
   if (r.status === 401 && !duong.endsWith('/dang_nhap') && !duong.endsWith('/phien')) {
-    const tiep = encodeURIComponent(location.pathname + location.hash);
-    location.href = `/dang-nhap.html?tiep=${tiep}&het_phien=1`;
+    const tiep = encodeURIComponent(location.pathname + location.search);
+    datPhien(null);
+    chuyenTrang(`/dang-nhap?tiep=${tiep}&het_phien=1`, { thay: true });
     throw new LoiApi('Phiên đăng nhập đã hết hạn.', 401);
   }
   if (tho) {
@@ -72,10 +79,15 @@ export function thongBao(noiDung, kieu = '', giay = 5) {
   dong.type = 'button';
   dong.setAttribute('aria-label', 'Đóng thông báo');
   dong.textContent = '×';
-  dong.addEventListener('click', () => t.remove());
+  const bo = () => {
+    if (t.dataset.dangBo) return;
+    t.dataset.dangBo = '1';
+    hoatHinh(t, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(24px)' }], NHANH).then(() => t.remove());
+  };
+  dong.addEventListener('click', bo);
   t.append(p, dong);
   vungThongBao().append(t);
-  if (giay) setTimeout(() => t.remove(), giay * 1000);
+  if (giay) setTimeout(bo, giay * 1000);
   return t;
 }
 
@@ -129,15 +141,21 @@ export function ngayGio(chuoi) {
   return `${d}/${m}/${y} ${g.slice(0, 5)}`;
 }
 
-export async function dangXuat() {
+async function huyPhien() {
   try {
     await api('/api/dang_xuat', { method: 'POST' });
   } catch (e) {
     // Mất mạng: phiên trên máy chủ chưa bị hủy, không được báo "đã đăng xuất".
     if (e.ma === 0) throw new Error('Chưa đăng xuất được vì mất kết nối tới máy chủ. Thử lại khi có kết nối.');
   }
-  location.href = '/dang-nhap.html?da_dang_xuat=1';
+  datPhien(null);
 }
+
+export async function dangXuat() {
+  await huyPhien();
+  chuyenTrang('/dang-nhap?da_dang_xuat=1');
+}
+dangXuat.khongChuyen = huyPhien;
 
 // ---------- WebSocket tự kết nối lại ----------
 export function ketNoiThoiGianThuc(nhanSuKien, doiTrangThai) {
@@ -145,6 +163,7 @@ export function ketNoiThoiGianThuc(nhanSuKien, doiTrangThai) {
   let lanThu = 0;
   let henGio = null;
   let ping = null;
+  let daDong = false;
   const mo = () => {
     doiTrangThai(lanThu === 0 ? 'dang_ket_noi' : 'ket_noi_lai');
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
@@ -159,7 +178,8 @@ export function ketNoiThoiGianThuc(nhanSuKien, doiTrangThai) {
     });
     ws.addEventListener('close', (e) => {
       clearInterval(ping);
-      if (e.code === 4401) { location.href = '/dang-nhap.html?het_phien=1&tiep=' + encodeURIComponent(location.pathname); return; }
+      if (daDong) return;
+      if (e.code === 4401) { datPhien(null); chuyenTrang(`/dang-nhap?het_phien=1&tiep=${encodeURIComponent(location.pathname)}`, { thay: true }); return; }
       lanThu += 1;
       doiTrangThai('mat_ket_noi', Math.min(30, 2 ** Math.min(lanThu, 5)));
       henGio = setTimeout(mo, Math.min(30, 2 ** Math.min(lanThu, 5)) * 1000);
@@ -167,7 +187,7 @@ export function ketNoiThoiGianThuc(nhanSuKien, doiTrangThai) {
   };
   mo();
   return {
-    dong() { clearTimeout(henGio); clearInterval(ping); if (ws) ws.close(); },
+    dong() { daDong = true; clearTimeout(henGio); clearInterval(ping); if (ws) ws.close(); },
     noiLaiNgay() { clearTimeout(henGio); if (ws && ws.readyState <= 1) return; mo(); },
   };
 }

@@ -1,0 +1,94 @@
+<header class="dau-trang-chu">
+  <a class="thuong-hieu" href="/" id="logo">FaceGreet</a>
+  <nav class="menu-trang-chu" aria-label="Các phần của trang">
+    <a href="#tinh-nang">Tính năng</a>
+    <a href="#cach-hoat-dong">Cách hoạt động</a>
+    <a href="#quyen-rieng-tu">Quyền riêng tư</a>
+  </nav>
+  <a class="nut phu nho-gon" href="/dang-nhap">Đăng nhập</a>
+</header>
+
+<main id="noi-dung" class="trang-chu-noi-dung">
+  <section class="hero" aria-labelledby="tieu-de-hero">
+    <div class="hero-chu" data-hien-dan>
+      <p class="dong-nho">Nhận diện khuôn mặt cho cổng văn phòng</p>
+      <h1 id="tieu-de-hero">Nhân viên đến cổng, hệ thống chào đúng tên và ghi giờ đến</h1>
+      <p class="mo-ta">FaceGreet nhận ra nhân viên đã đăng ký qua camera ở cổng, chào theo tên và danh xưng, rồi ghi giờ đến. Người lạ được chụp ảnh và đưa vào hàng chờ để bảo vệ duyệt. Ảnh in và ảnh trên màn hình điện thoại bị phát hiện, không được chào.</p>
+      <div class="hang-nut">
+        <a class="nut lon" href="/cong">Mở màn hình cổng</a>
+        <a class="nut phu lon" href="/dang-nhap">Đăng nhập</a>
+      </div>
+    </div>
+    <figure class="hero-canh" id="hero-canh">
+      <img id="anh-tinh" class="anh-tinh" src="/anh/cong-van-phong.svg" width="800" height="600"
+        alt="Minh họa: cửa kính cổng văn phòng mở, camera bên cửa nhận ra người đi tới và hiện lời chào">
+      <canvas id="canvas-3d" class="canvas-3d" aria-hidden="true"></canvas>
+      <p id="trang-thai-3d" class="trang-thai-3d an" role="status"></p>
+      <button type="button" id="nut-chuyen-dong" class="nut phu nho-gon nut-chuyen-dong an" aria-pressed="false">Tạm dừng chuyển động</button>
+      <figcaption class="chu-thich">Minh họa: cửa tự mở khi có người đến gần, lời chào hiện phía trên cửa.</figcaption>
+    </figure>
+  </section>
+
+  <section id="tinh-nang" class="khoi" data-hien-khi-cuon aria-labelledby="h-tinh-nang">
+    <h2 id="h-tinh-nang">Tính năng</h2>
+    <div class="luoi-the">
+      <article class="the the-tinh-nang the-noi">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 14.5c1.6 1.4 4.4 1.4 6 0"/><path d="M9.5 10h.01M14.5 10h.01"/></svg>
+        <h3>Chào đúng tên và danh xưng</h3>
+        <p>Lời chào theo buổi trong ngày, ví dụ "Chào buổi sáng, chị Hà!". Chỉ chào khi cùng một kết quả lặp lại qua nhiều khung hình liên tiếp.</p>
+      </article>
+      <article class="the the-tinh-nang the-noi">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+        <h3>Ghi giờ đến tự động</h3>
+        <p>Mỗi lượt nhân viên qua cổng được ghi vào nhật ký. Đi qua nhiều lần trong vài phút chỉ ghi một lần.</p>
+      </article>
+      <article class="the the-tinh-nang the-noi">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 19c.8-3 3.2-4.5 6-4.5s5.2 1.5 6 4.5"/><path d="M16 8h5M16 12h5"/></svg>
+        <h3>Hàng chờ người lạ</h3>
+        <p>Người chưa đăng ký được chụp ảnh và hiện ngay trên màn hình bảo vệ: cho vào, từ chối, hoặc đăng ký thành nhân viên.</p>
+      </article>
+      <article class="the the-tinh-nang the-noi">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M4 4l16 16"/></svg>
+        <h3>Chống giả mạo</h3>
+        <p>Model riêng phân biệt mặt người thật với ảnh in và ảnh hiển thị trên màn hình. Lần giả mạo được ghi lại và báo cho bảo vệ.</p>
+      </article>
+      <article class="the the-tinh-nang the-noi">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+        <h3>Quản trị và thống kê</h3>
+        <p>Đăng ký nhân viên bằng 5 góc chụp, bật tắt, lọc nhật ký và xuất CSV, xem thống kê, sao lưu và khôi phục, chỉnh ngưỡng, xem số đo chất lượng nhận diện.</p>
+      </article>
+      <article class="the the-tinh-nang the-noi">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        <h3>Chạy trong mạng nội bộ</h3>
+        <p>Mọi model chạy trên máy chủ của văn phòng, không gửi hình ra Internet. Dữ liệu khuôn mặt được mã hóa trên đĩa.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="cach-hoat-dong" class="khoi" data-hien-khi-cuon aria-labelledby="h-cach">
+    <h2 id="h-cach">Cách hoạt động</h2>
+    <ol class="cac-buoc">
+      <li class="the"><span class="so-buoc" aria-hidden="true">1</span><h3>Đăng ký</h3>
+        <p>Quản trị viên thêm nhân viên và chụp 5 góc mặt: thẳng, trái, phải, ngẩng, cúi. Ảnh mờ, tối, nhiều người hoặc ảnh chụp lại bị từ chối kèm lý do.</p></li>
+      <li class="the"><span class="so-buoc" aria-hidden="true">2</span><h3>Nhận diện ở cổng</h3>
+        <p>Trình duyệt ở cổng tự tìm và bám theo khuôn mặt ngay trên máy (khung dính vào mặt kể cả khi đi nhanh), chỉ gửi ảnh mặt đã cắt nhỏ về máy chủ. Máy chủ kiểm tra người thật và so với dữ liệu đã đăng ký.</p></li>
+      <li class="the"><span class="so-buoc" aria-hidden="true">3</span><h3>Chào hoặc báo bảo vệ</h3>
+        <p>Nhân viên được chào, ghi giờ đến, cửa chỉ tự mở khi độ tin cậy đủ cao. Người lạ, yêu cầu nhập mã và cảnh báo đi kèm hoặc lảng vảng hiện ngay trên màn hình bảo vệ.</p></li>
+    </ol>
+  </section>
+
+  <section id="quyen-rieng-tu" class="khoi" data-hien-khi-cuon aria-labelledby="h-rieng-tu">
+    <h2 id="h-rieng-tu">Quyền riêng tư</h2>
+    <ul class="ds-rieng-tu the">
+      <li>Vector và ảnh khuôn mặt được mã hóa trước khi ghi vào cơ sở dữ liệu. Khóa nằm trong một file riêng.</li>
+      <li>Ảnh người lạ tự xóa sau số ngày quản trị viên đặt (mặc định 7 ngày). Nhật ký chỉ giữ giờ và trạng thái.</li>
+      <li>Chỉ tài khoản đã đăng nhập mới xem được camera, hàng chờ và nhật ký. Bảo vệ không vào được trang quản trị.</li>
+      <li>Chỉ đăng ký khuôn mặt của người đã đồng ý.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="chan-trang">
+  <p>FaceGreet · Đồ án môn Thực tập doanh nghiệp</p>
+  <nav aria-label="Liên kết cuối trang"><a href="/cong">Màn hình cổng</a> · <a href="/dang-nhap">Đăng nhập</a></nav>
+</footer>

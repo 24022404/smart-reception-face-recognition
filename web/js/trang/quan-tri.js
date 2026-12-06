@@ -1,11 +1,14 @@
-// Trang quản trị: tổng quan, nhân viên (chụp 5 góc), nhật ký, cài đặt, sao lưu.
-import { Camera } from './camera.js';
+// Trang quản trị: tổng quan, nhân viên (chụp 5 góc), nhật ký, cài đặt, sao lưu, đánh giá chất lượng.
+// Các mục là đường dẫn con (/quan-tri/nhat-ky…): đổi mục không tải lại trang, bộ lọc được giữ khi quay lại.
+import { Camera } from '../camera.js';
 import {
-  LOGO, api, bamNut, dangXuat, hienTrangThaiKetNoi, ketNoiThoiGianThuc, layPhien, ngayGio, tao, thongBao, vohieu,
-} from './chung.js';
+  LOGO, api, bamNut, dangXuat, hienTrangThaiKetNoi, ketNoiThoiGianThuc, ngayGio, tao, thongBao, vohieu,
+} from '../chung.js';
+import { VAO, demLen, dongBangCho, dongHop, hienDan, hoatHinh, khungCho, moHop } from '../hieu-ung.js';
+import { veDanhGia } from './danh-gia.js';
 
-const $ = (id) => document.getElementById(id);
-const MUC = ['tong-quan', 'nhan-vien', 'nhat-ky', 'cai-dat', 'sao-luu'];
+export const tieuDe = 'Quản trị';
+const MUC = ['tong-quan', 'nhan-vien', 'nhat-ky', 'cai-dat', 'sao-luu', 'danh-gia'];
 const DANH_XUNG = ['', 'Anh', 'Chị', 'Em', 'Cô', 'Chú', 'Bác', 'Ông', 'Bà'];
 const HUONG_DAN_GOC = {
   thang: 'Nhìn thẳng vào camera.', trai: 'Quay mặt sang trái một chút.', phai: 'Quay mặt sang phải một chút.',
@@ -17,13 +20,22 @@ const GOI_Y_CAI_DAT = {
   so_khung_xac_nhan: 'Phải thấy cùng một kết quả ở ngần này khung hình liên tiếp mới chào hoặc đưa vào hàng chờ.',
   phut_chong_lap: 'Cùng một nhân viên đi qua nhiều lần trong khoảng này chỉ ghi một lần.',
   ngay_giu_anh_nguoi_la: 'Ảnh và dữ liệu khuôn mặt của người lạ tự xóa sau ngần này ngày.',
+  nguong_tu_mo_cua: 'Độ giống (1 − khoảng cách) tối thiểu để cửa TỰ mở cho nhân viên đã nhận ra. Thấp hơn thì vẫn chào nhưng bảo vệ phải duyệt mở cửa. Xem trang Đánh giá chất lượng để chọn.',
+  giay_lang_vang: 'Một người chưa nhận ra đứng trước cổng liên tục ngần này giây thì báo bảo vệ.',
+  giay_di_kem: 'Sau khi cửa mở cho một nhân viên, người khác xuất hiện trong ngần này giây (trước hoặc sau) mà không tự xác thực thì báo "đi kèm".',
 };
-const BUOC = { nguong_nhan_dien: 0.01, nguong_that: 0.01 };
+const BUOC = { nguong_nhan_dien: 0.01, nguong_that: 0.01, nguong_tu_mo_cua: 0.01 };
 
-let phien = null;
+export async function gan(goc, ctx) {
+const $ = (id) => goc.querySelector(`#${id}`);
+const trangThai = ctx.trangThai;
+const huyBo = [];
+let daHuy = false;
+
+const phien = ctx.phien;
 let mucHienTai = null;
 let dsGoc = {};
-let trangNhatKy = 1;
+let trangNhatKy = trangThai.trangNhatKy || 1;
 let tongTrang = 1;
 let caiDatGoc = [];
 
@@ -33,26 +45,32 @@ function xacNhan(noiDung, chuDongY = 'Đồng ý') {
     const hop = $('hop-xac-nhan');
     $('noi-dung-xac-nhan').textContent = noiDung;
     $('nut-dong-y').textContent = chuDongY;
-    const xong = (kq) => { hop.close(); ok(kq); };
+    const xong = (kq) => { dongHop(hop); ok(kq); };
     $('nut-dong-y').onclick = () => xong(true);
     $('nut-huy-xac-nhan').onclick = () => xong(false);
     hop.oncancel = () => ok(false);
-    hop.showModal();
+    moHop(hop);
     $('nut-huy-xac-nhan').focus();
   });
 }
 
-// ---------------- điều hướng ----------------
-function moMuc() {
-  const muc = MUC.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'tong-quan';
+// ---------------- điều hướng giữa các mục ----------------
+async function moMuc(ten) {
+  const muc = MUC.includes(ten) ? ten : 'tong-quan';
+  const cu = mucHienTai;
   for (const m of MUC) $(`muc-${m}`).classList.toggle('an', m !== muc);
-  document.querySelectorAll('.menu-chinh a').forEach((a) => {
+  goc.querySelectorAll('.menu-chinh a').forEach((a) => {
     if (a.dataset.muc === muc) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-  document.title = `${document.querySelector(`[data-muc="${muc}"]`).textContent} · Quản trị · FaceGreet`;
-  if (mucHienTai !== null) $('noi-dung').focus({ preventScroll: true });
+  document.title = `${goc.querySelector(`[data-muc="${muc}"]`).textContent} · Quản trị · FaceGreet`;
   mucHienTai = muc;
-  ({ 'tong-quan': taiTongQuan, 'nhan-vien': taiNhanVien, 'nhat-ky': taiNhatKy, 'cai-dat': taiCaiDat, 'sao-luu': () => {} })[muc]();
+  trangThai.muc = muc;
+  if (cu !== null && cu !== muc) {
+    hoatHinh($(`muc-${muc}`), VAO);
+    $(`muc-${muc}`).querySelector('h1').focus({ preventScroll: true });
+    scrollTo(0, 0);
+  }
+  ({ 'tong-quan': taiTongQuan, 'nhan-vien': taiNhanVien, 'nhat-ky': taiNhatKy, 'cai-dat': taiCaiDat, 'sao-luu': () => {}, 'danh-gia': taiDanhGia })[muc]();
 }
 
 function loiTrongKhung(khung, e, thuLai) {
@@ -75,17 +93,23 @@ function bieuDo(khung, du, nhanCot, moTa) {
 async function taiTongQuan() {
   const o = $('o-so-lieu');
   o.setAttribute('aria-busy', 'true');
+  if (!o.children.length) o.replaceChildren(...Array.from({ length: 6 }, () => tao('div', { class: 'the so-lieu' }, khungCho(2))));
   try {
     const [tk, cong] = await Promise.all([api('/api/thong_ke'), api('/api/cong/trang_thai')]);
-    const the = (nhan, giaTri, lop = '') => tao('div', { class: `the so-lieu ${lop}` },
-      tao('span', { class: 'gia-tri', text: String(giaTri) }), tao('span', { class: 'nhan', text: nhan }));
+    const the = (nhan, giaTri, lop = '') => {
+      const so = tao('span', { class: 'gia-tri', text: '0' });
+      demLen(so, giaTri);
+      return tao('div', { class: `the so-lieu ${lop}`, 'data-hien-dan': true }, so, tao('span', { class: 'nhan', text: nhan }));
+    };
     o.replaceChildren(
       the('Nhân viên đang hoạt động', `${tk.so_dang_hoat_dong}/${tk.so_nhan_vien}`),
       the('Nhân viên đã đến hôm nay', tk.den_hom_nay),
       the('Người lạ hôm nay', tk.nguoi_la_hom_nay),
       the('Người lạ chờ duyệt', tk.cho_duyet, tk.cho_duyet ? 'canh-bao' : ''),
       the('Lần giả mạo hôm nay', tk.gia_mao_hom_nay, tk.gia_mao_hom_nay ? 'loi' : ''),
-      the('Nhân viên chưa đủ 5 góc ảnh', tk.so_chua_du_anh, tk.so_chua_du_anh ? 'canh-bao' : ''));
+      the('Nhân viên chưa đủ 5 góc ảnh', tk.so_chua_du_anh, tk.so_chua_du_anh ? 'canh-bao' : ''),
+      the('Yêu cầu, cảnh báo chờ xử lý', tk.yeu_cau_cho, tk.yeu_cau_cho ? 'canh-bao' : ''));
+    hienDan(o);
     bieuDo($('bieu-do-ngay'), tk.luot_7_ngay, (d) => `${d.ngay.slice(8, 10)}/${d.ngay.slice(5, 7)}`, 'Lượt nhân viên đến 7 ngày gần nhất');
     bieuDo($('bieu-do-gio'), tk.luot_theo_gio, (d) => (d.gio % 3 === 0 ? `${d.gio}h` : ''), 'Lượt đến theo giờ');
     $('gio-den').replaceChildren(...(tk.gio_den_hom_nay.length
@@ -118,6 +142,8 @@ function anhNhanVien(nv) {
 
 async function taiNhanVien() {
   const bang = $('bang-nv');
+  trangThai.timNv = $('tim-nv').value;
+  if (!bang.querySelector('tr[data-nv]')) bang.replaceChildren(...dongBangCho(7));
   try {
     const kq = await api(`/api/nhan_vien?tim=${encodeURIComponent($('tim-nv').value.trim())}`);
     dsGoc = kq.goc;
@@ -158,7 +184,7 @@ function dongNhanVien(nv) {
     await bamNut(nutXoa, async () => { await api(`/api/nhan_vien/${nv.id}`, { method: 'DELETE' }); taiNhanVien(); },
       { thanhCong: `Đã xóa ${nv.ho_ten}.` });
   });
-  return tao('tr', {},
+  return tao('tr', { 'data-nv': nv.id },
     tao('td', {}, anhNhanVien(nv)),
     tao('td', { class: 'so', text: nv.ma_nv }),
     tao('td', { class: 'o-ten' }, tao('span', { text: nv.ho_ten }), nv.la_demo ? [' ', tao('span', { class: 'demo', text: 'DEMO' })] : null,
@@ -187,7 +213,7 @@ function moHopNhanVien(nv = null) {
     form.phong_ban.value = nv.phong_ban;
     form.dang_hoat_dong.checked = nv.dang_hoat_dong;
   }
-  $('hop-nv').showModal();
+  moHop($('hop-nv'));
   form.ma_nv.focus();
 }
 
@@ -210,7 +236,7 @@ async function luuNhanVien(e) {
       const nv = nhanVienDangSua
         ? await api(`/api/nhan_vien/${nhanVienDangSua.id}`, { method: 'PATCH', json: d })
         : await api('/api/nhan_vien', { method: 'POST', json: d });
-      $('hop-nv').close();
+      dongHop($('hop-nv'));
       thongBao(nhanVienDangSua ? `Đã lưu ${nv.ho_ten}.` : `Đã thêm ${nv.ho_ten}. Chụp 5 góc khuôn mặt để hệ thống nhận ra.`, 'tot');
       taiNhanVien();
       if (!nhanVienDangSua) moChup(nv);
@@ -279,7 +305,7 @@ async function moChup(nv) {
   $('tieu-de-chup').textContent = `Chụp khuôn mặt: ${nv.ho_ten}`;
   $('kq-chup').classList.add('an');
   veDsGoc();
-  $('hop-chup').showModal();
+  moHop($('hop-chup'));
   camChup = new Camera($('khung-chup'), { onTrangThai: trangThaiCamChup, canhMacDinh: 'dang_ky' });
   await moCamChup();
 }
@@ -309,7 +335,12 @@ async function chupGoc() {
 function boLoc() {
   const f = $('form-loc');
   const p = new URLSearchParams();
-  for (const k of ['tu', 'den', 'loai', 'tim']) if (f[k].value.trim()) p.set(k, f[k].value.trim());
+  trangThai.loc = {};
+  for (const k of ['tu', 'den', 'loai', 'tim']) {
+    trangThai.loc[k] = f[k].value;
+    if (f[k].value.trim()) p.set(k, f[k].value.trim());
+  }
+  trangThai.trangNhatKy = trangNhatKy;
   return p;
 }
 
@@ -320,6 +351,7 @@ async function taiNhatKy() {
   $('nut-xuat-csv').href = `/api/ra_vao.csv?${p}`;
   p.set('trang', trangNhatKy);
   bang.setAttribute('aria-busy', 'true');
+  if (!bang.querySelector('tr[data-dong]')) bang.replaceChildren(...dongBangCho(6));
   try {
     const kq = await api(`/api/ra_vao?${p}`);
     loi.classList.add('an');
@@ -332,7 +364,7 @@ async function taiNhatKy() {
       return;
     }
     const pt = (x) => (x == null ? '—' : `${Math.round(x * 100)}%`);
-    bang.replaceChildren(...kq.muc.map((r) => tao('tr', {},
+    bang.replaceChildren(...kq.muc.map((r) => tao('tr', { 'data-dong': r.id },
       tao('td', { class: 'so', text: ngayGio(r.thoi_diem) }),
       tao('td', {}, tao('span', { class: `nhan-trang-thai khong-cham ${{ nhan_vien: 'tot', khach_duoc_duyet: 'chinh', tu_choi: 'canh-bao', gia_mao: 'loi' }[r.loai]}`, text: r.ten_loai })),
       tao('td', { class: 'o-ten', text: r.ten_hien_thi }),
@@ -351,12 +383,13 @@ async function taiNhatKy() {
 // ---------------- cài đặt ----------------
 async function taiCaiDat() {
   const o = $('o-cai-dat');
+  if (!o.children.length) o.replaceChildren(khungCho(4));
   try {
     caiDatGoc = (await api('/api/cai_dat')).muc;
     o.replaceChildren(...caiDatGoc.map((m) => tao('div', { class: 'truong' },
       tao('label', { for: `cd-${m.khoa}`, text: m.nhan }),
       tao('input', { id: `cd-${m.khoa}`, name: m.khoa, type: 'number', min: m.thap, max: m.cao, step: BUOC[m.khoa] || 1, value: m.gia_tri, required: true, 'aria-describedby': `gy-${m.khoa}` }),
-      tao('span', { class: 'goi-y', id: `gy-${m.khoa}`, text: `Từ ${m.thap} đến ${m.cao}, mặc định ${m.mac_dinh}. ${GOI_Y_CAI_DAT[m.khoa]}` }))));
+      tao('span', { class: 'goi-y', id: `gy-${m.khoa}`, text: `Từ ${m.thap} đến ${m.cao}, mặc định ${m.mac_dinh}. ${GOI_Y_CAI_DAT[m.khoa] || ''}` }))));
   } catch (e) {
     loiTrongKhung(o, e, taiCaiDat);
   }
@@ -420,20 +453,34 @@ async function khoiPhuc() {
   });
 }
 
+// ---------------- đánh giá chất lượng ----------------
+async function taiDanhGia() {
+  const o = $('o-danh-gia');
+  o.setAttribute('aria-busy', 'true');
+  if (!o.children.length) o.replaceChildren(khungCho(6));
+  try {
+    veDanhGia(o, await api('/api/danh_gia'));
+    hienDan(o);
+  } catch (e) {
+    loiTrongKhung(o, e, taiDanhGia);
+  } finally {
+    o.setAttribute('aria-busy', 'false');
+  }
+}
+
 // ---------------- khởi động ----------------
-async function batDau() {
   $('logo').insertAdjacentHTML('afterbegin', LOGO);
-  phien = await layPhien();
-  if (!phien) { location.href = '/dang-nhap.html?tiep=/quan-tri.html'; return; }
   $('nguoi-dung').replaceChildren(tao('b', { text: phien.ho_ten || phien.ten_dang_nhap }), ` · ${phien.ten_vai_tro}`);
   $('nut-dang-xuat').addEventListener('click', (e) => bamNut(e.currentTarget, dangXuat));
-  document.querySelectorAll('[data-dong]').forEach((n) => n.addEventListener('click', () => n.closest('dialog').close()));
+  goc.querySelectorAll('[data-dong]').forEach((n) => n.addEventListener('click', () => dongHop(n.closest('dialog'))));
 
   $('nv-xung').replaceChildren(...DANH_XUNG.map((x) => tao('option', { value: x, text: x || '(không dùng)' })));
   $('nut-them-nv').addEventListener('click', () => moHopNhanVien());
   $('form-nv').addEventListener('submit', luuNhanVien);
   let henTim = null;
+  $('tim-nv').value = trangThai.timNv || '';
   $('tim-nv').addEventListener('input', () => { clearTimeout(henTim); henTim = setTimeout(taiNhanVien, 250); });
+  huyBo.push(() => clearTimeout(henTim));
   $('form-tim-nv').addEventListener('submit', (e) => { e.preventDefault(); taiNhanVien(); });
   $('nut-xoa-demo').addEventListener('click', async (e) => {
     const nut = e.currentTarget;
@@ -445,8 +492,9 @@ async function batDau() {
   $('nut-chup').addEventListener('click', chupGoc);
   $('canh-chup').addEventListener('change', (e) => camChup.doiCanh(e.target.value));
   $('nut-mo-lai-chup').addEventListener('click', moCamChup);
-  $('hop-chup').addEventListener('close', () => { if (camChup) camChup.dung(); camChup = null; taiNhanVien(); });
+  $('hop-chup').addEventListener('close', () => { if (camChup) camChup.dung(); camChup = null; if (!daHuy) taiNhanVien(); });
 
+  for (const [k, v] of Object.entries(trangThai.loc || {})) $('form-loc')[k].value = v;
   $('form-loc').addEventListener('submit', (e) => { e.preventDefault(); trangNhatKy = 1; taiNhatKy(); });
   $('nut-xoa-loc').addEventListener('click', () => { $('form-loc').reset(); trangNhatKy = 1; taiNhatKy(); });
   $('trang-truoc').addEventListener('click', () => { if (trangNhatKy > 1) { trangNhatKy -= 1; taiNhatKy(); } });
@@ -462,14 +510,26 @@ async function batDau() {
   $('file-khoi-phuc').addEventListener('change', (e) => vohieu($('nut-khoi-phuc'), e.target.files.length ? '' : 'Chọn file sao lưu trước'));
   $('nut-khoi-phuc').addEventListener('click', khoiPhuc);
   $('nut-tai-tong-quan').addEventListener('click', (e) => bamNut(e.currentTarget, taiTongQuan));
+  $('nut-tai-danh-gia').addEventListener('click', (e) => bamNut(e.currentTarget, taiDanhGia));
 
-  window.addEventListener('hashchange', moMuc);
   const kn = ketNoiThoiGianThuc((sk) => {
-    if (['chao', 'nguoi_la', 'gia_mao', 'khoi_phuc'].includes(sk.loai) && mucHienTai === 'tong-quan') taiTongQuan();
+    if (['chao', 'nguoi_la', 'gia_mao', 'khoi_phuc', 'yeu_cau'].includes(sk.loai) && mucHienTai === 'tong-quan') taiTongQuan();
     if (sk.loai === 'khoi_phuc' && mucHienTai === 'nhan-vien') taiNhanVien();
   }, (tt, giay) => hienTrangThaiKetNoi($('ket-noi'), tt, giay));
-  window.addEventListener('online', () => kn.noiLaiNgay());
-  moMuc();
-}
+  huyBo.push(() => kn.dong());
+  const khiCoMang = () => kn.noiLaiNgay();
+  addEventListener('online', khiCoMang);
+  huyBo.push(() => removeEventListener('online', khiCoMang));
+  huyBo.push(() => { if (camChup) camChup.dung(); });
+  moMuc(ctx.thamSo[0] || 'tong-quan');
 
-batDau().catch((e) => thongBao(`Không mở được trang quản trị: ${e.message}`, 'loi', 0));
+  return {
+    tieuDe,
+    capNhat: (thamSo) => moMuc(thamSo[0] || 'tong-quan'),
+    huy() {
+      daHuy = true;
+      for (const h of huyBo) { try { h(); } catch (e) { /* dọn tiếp phần còn lại */ } }
+      goc.querySelectorAll('dialog[open]').forEach((d) => d.close());
+    },
+  };
+}
