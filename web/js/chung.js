@@ -130,7 +130,12 @@ export function ngayGio(chuoi) {
 }
 
 export async function dangXuat() {
-  try { await api('/api/dang_xuat', { method: 'POST' }); } catch (e) { /* vẫn chuyển trang */ }
+  try {
+    await api('/api/dang_xuat', { method: 'POST' });
+  } catch (e) {
+    // Mất mạng: phiên trên máy chủ chưa bị hủy, không được báo "đã đăng xuất".
+    if (e.ma === 0) throw new Error('Chưa đăng xuất được vì mất kết nối tới máy chủ. Thử lại khi có kết nối.');
+  }
   location.href = '/dang-nhap.html?da_dang_xuat=1';
 }
 

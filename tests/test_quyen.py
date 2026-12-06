@@ -25,7 +25,7 @@ def test_bao_ve_khong_vao_duoc_chuc_nang_quan_tri(bao_ve, phuong_thuc, duong):
     kw = {'json': {'ma_nv': 'X1', 'ho_ten': 'Thử'}} if phuong_thuc in ('post', 'patch') and 'khoi_phuc' not in duong else {}
     r = getattr(bao_ve, phuong_thuc)(duong, **kw)
     assert r.status_code == 403, (duong, r.status_code, r.text)
-    assert r.json()['loi'] == 'Tài khoản của bạn không có quyền làm việc này.'
+    assert r.json()['loi'] == 'Việc này cần tài khoản quản trị. Đăng xuất rồi đăng nhập bằng tài khoản quản trị.'
 
 
 def test_bao_ve_dung_duoc_chuc_nang_cong(bao_ve):

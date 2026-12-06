@@ -21,6 +21,12 @@ from backend.khoi_tao import TAI_KHOAN_DEMO, cai_log  # noqa: E402
 
 def cong_trong(host, cong):
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        # Giống uvicorn: trên Linux/macOS cho dùng lại cổng còn kết nối cũ ở TIME_WAIT (vừa tắt máy chủ),
+        # trên Windows thì đòi độc quyền để không "chia" cổng với chương trình khác đang nghe.
+        if os.name == 'nt':
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        else:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             s.bind((host, cong))
             return True

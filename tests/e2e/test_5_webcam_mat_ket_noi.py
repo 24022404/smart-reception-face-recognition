@@ -1,0 +1,92 @@
+"""Đường webcam thật (Chromium giả lập thiết bị camera từ file video DEMO) và mất kết nối máy chủ giữa chừng."""
+import re
+import sys
+
+import cv2
+import numpy as np
+import pytest
+from playwright.sync_api import expect
+
+from .conftest import GOC, chay_may_chu
+from .tro_giup import dang_nhap
+
+sys.path.insert(0, str(GOC))
+from backend import camera_gia  # noqa: E402
+
+
+def ghi_y4m(duong, canh):
+    """Video .y4m (định dạng Chromium đọc được làm webcam giả) từ khung hình DEMO, không dùng mặt thật."""
+    khung = [cv2.imdecode(np.frombuffer(camera_gia.khung_jpeg(canh, i), np.uint8), cv2.IMREAD_COLOR)
+             for i in range(camera_gia.so_khung(canh))]
+    h, w = khung[0].shape[:2]
+    with open(duong, 'wb') as f:
+        f.write(f'YUV4MPEG2 W{w} H{h} F8:1 Ip A1:1 C420jpeg\n'.encode())
+        for k in khung:
+            f.write(b'FRAME\n' + cv2.cvtColor(k, cv2.COLOR_BGR2YUV_I420).tobytes())
+
+
+@pytest.fixture(scope='module')
+def may_chu(tmp_path_factory):
+    """Máy chủ KHÔNG bật camera giả: trang phải dùng webcam của trình duyệt."""
+    tien_trinh, dia_chi, log = chay_may_chu(tmp_path_factory.mktemp('du_lieu_webcam'), camera_gia='0')
+    yield dia_chi
+    tien_trinh.terminate()
+    tien_trinh.wait(10)
+    log.close()
+
+
+def test_webcam_that_duoc_dung_va_chao_dung_nguoi(pw, may_chu, tmp_path):
+    video = tmp_path / 'webcam_demo.y4m'
+    ghi_y4m(video, 'nhan_vien')
+    b = pw.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
+                                f'--use-file-for-fake-video-capture={video}'])
+    ctx = b.new_context(base_url=may_chu, locale='vi-VN', permissions=['camera'])
+    pg = ctx.new_page()
+    loi = []
+    pg.on('console', lambda m: loi.append(m.text) if m.type == 'error' else None)
+    dang_nhap(pg, 'baove', 'baove123', cho='**/cong.html')
+    expect(pg.locator('#trang-thai-camera')).to_have_text('Webcam đang chạy')
+    expect(pg.locator('#thanh-gia')).to_be_hidden()
+    expect(pg.locator('#khung-hinh video')).to_be_visible()
+    expect(pg.locator('#loi-chao')).to_have_text(re.compile('chị Hà!$'), timeout=30000)
+    b.close()
+    assert not loi, loi
+
+
+def test_khong_co_webcam_tu_dung_camera_gia_va_noi_ro(trang):
+    pg = trang                                   # Chromium mặc định không có thiết bị camera
+    dang_nhap(pg, 'baove', 'baove123', cho='**/cong.html')
+    expect(pg.locator('#trang-thai-camera')).to_have_text('Đang dùng CAMERA GIẢ (DEMO)')
+    expect(pg.locator('#thanh-gia')).to_contain_text('CAMERA GIẢ')
+    expect(pg.locator('#ly-do-gia')).to_have_text(re.compile('webcam|camera', re.I))
+
+
+@pytest.mark.cho_phep_mat_ket_noi
+def test_mat_ket_noi_may_chu_roi_tu_noi_lai(trinh_duyet, tmp_path):
+    from .conftest import GhiLoi, cong_trong
+    thu_muc = tmp_path / 'du_lieu'
+    thu_muc.mkdir()
+    cong = cong_trong()
+    tt, dia_chi, log = chay_may_chu(thu_muc, cong=cong)
+    ctx = trinh_duyet.new_context(base_url=dia_chi, locale='vi-VN')
+    pg = ctx.new_page()
+    ghi = GhiLoi(pg, cho_phep_mat_ket_noi=True)
+    try:
+        dang_nhap(pg, 'baove', 'baove123', cho='**/cong.html')
+        expect(pg.locator('#ket-noi')).to_have_text('Đã kết nối thời gian thực')
+        tt.terminate()
+        tt.wait(10)
+        log.close()
+        expect(pg.locator('#ket-noi')).to_have_text(re.compile('^Mất kết nối máy chủ'), timeout=15000)
+        expect(pg.locator('#trang-thai-camera')).to_have_text('Mất camera', timeout=15000)
+        expect(pg.locator('#lop-mat-camera')).to_be_visible()
+        tt, _, log = chay_may_chu(thu_muc, cong=cong)          # cùng cổng, cùng dữ liệu
+        expect(pg.locator('#ket-noi')).to_have_text('Đã kết nối thời gian thực', timeout=40000)
+        expect(pg.locator('#trang-thai-camera')).to_have_text('Đang dùng CAMERA GIẢ (DEMO)', timeout=15000)
+        expect(pg.locator('#lop-mat-camera')).to_be_hidden()
+    finally:
+        ctx.close()
+        tt.terminate()
+        tt.wait(10)
+        log.close()
+    assert not ghi.loi, ghi.loi

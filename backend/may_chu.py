@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import camera_gia, sao_luu
-from .bao_mat import QuanLyPhien
+from .bao_mat import VAI_TRO, QuanLyPhien
 from .cau_hinh import THU_MUC_WEB, CauHinh
 from .csdl import CoSoDuLieu, CsdlBan
 from .dich_vu import GOC_CHUP, DichVu, LoiNghiepVu
@@ -240,7 +240,8 @@ def tao_ung_dung(ch: CauHinh = None, nap_mo_hinh=True):
     def can_vai(*vai):
         def kiem(nd=Depends(nguoi_dung)):
             if nd['vai_tro'] not in vai:
-                raise Loi('Tài khoản của bạn không có quyền làm việc này.', 403)
+                ten = ' hoặc '.join(VAI_TRO[v].lower() for v in vai)
+                raise Loi(f'Việc này cần tài khoản {ten}. Đăng xuất rồi đăng nhập bằng tài khoản {ten}.', 403)
             return nd
         return kiem
 
