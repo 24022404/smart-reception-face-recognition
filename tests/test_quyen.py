@@ -37,23 +37,36 @@ def test_bao_ve_dung_duoc_chuc_nang_cong(bao_ve):
 
 
 def test_trang_can_dang_nhap_chuyen_huong(an_danh):
-    r = an_danh.get('/cong.html', follow_redirects=False)
-    assert r.status_code == 303 and r.headers['location'] == '/dang-nhap.html?tiep=/cong.html'
-    r = an_danh.get('/quan-tri.html', follow_redirects=False)
-    assert r.status_code == 303
+    # ứng dụng một trang: máy chủ vẫn chặn trước khi gửi trang cần đăng nhập
+    for duong in ('/cong', '/quan-tri', '/quan-tri/nhat-ky'):
+        r = an_danh.get(duong, follow_redirects=False)
+        assert r.status_code == 303 and r.headers['location'] == f'/dang-nhap?tiep={duong}', duong
+
+
+def test_duong_dan_cu_chuyen_sang_duong_dan_moi(an_danh):
+    # dấu trang, lối tắt của bản trước (/cong.html…) vẫn dùng được
+    for cu, moi in (('/cong.html', '/cong'), ('/quan-tri.html', '/quan-tri'), ('/dang-nhap.html?tiep=/cong', '/dang-nhap?tiep=/cong'),
+                    ('/index.html', '/')):
+        r = an_danh.get(cu, follow_redirects=False)
+        assert r.status_code == 301 and r.headers['location'] == moi, cu
 
 
 def test_bao_ve_mo_trang_quan_tri_bi_403(bao_ve):
-    r = bao_ve.get('/quan-tri.html')
-    assert r.status_code == 403 and 'Không đủ quyền' in r.text
-    assert bao_ve.get('/cong.html').status_code == 200
+    # máy chủ trả mã 403 kèm khung ứng dụng; nội dung "Không đủ quyền" do trang dựng (kiểm ở e2e test_3)
+    for duong in ('/quan-tri', '/quan-tri/sao-luu'):
+        r = bao_ve.get(duong)
+        assert r.status_code == 403 and 'id="ung-dung"' in r.text, duong
+    assert bao_ve.get('/cong').status_code == 200
 
 
 def test_trang_cong_khai_va_duong_dan_la(an_danh):
     assert an_danh.get('/').status_code == 200
-    assert an_danh.get('/dang-nhap.html').status_code == 200
-    r = an_danh.get('/khong-co.html')
-    assert r.status_code == 404 and 'Không tìm thấy trang' in r.text
+    assert an_danh.get('/dang-nhap').status_code == 200
+    for duong in ('/khong-co', '/khong-co.html', '/quan-tri/khong-co-muc-nay'):
+        r = an_danh.get(duong, follow_redirects=False)
+        assert r.status_code == 404 and 'id="ung-dung"' in r.text, duong     # trang tự hiện "Không tìm thấy trang"
+    r = an_danh.get('/js/khong-co.js')
+    assert r.status_code == 404 and r.json()['loi'] == 'Không tìm thấy địa chỉ này.'
     assert an_danh.get('/../backend/cau_hinh.py').status_code == 404
     assert an_danh.get('/%2e%2e/backend/cau_hinh.py').status_code == 404
     r = an_danh.get('/api/khong-co')

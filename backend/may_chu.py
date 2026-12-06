@@ -244,8 +244,10 @@ def tao_ung_dung(ch: CauHinh = None, nap_mo_hinh=True):
     async def _http(request, e):
         if e.status_code == 404:
             duong = request.url.path
-            if duong.startswith('/api/') or '.' in duong.rsplit('/', 1)[-1]:
-                return tra_loi(404, 'Không tìm thấy địa chỉ này.')
+            cuoi = duong.rsplit('/', 1)[-1]
+            if duong.startswith('/api/') or ('.' in cuoi and not cuoi.endswith('.html')):
+                return tra_loi(404, 'Không tìm thấy địa chỉ này.')    # file tĩnh, API: trả JSON
+            # địa chỉ trang không có: trả khung ứng dụng với mã 404, trang tự hiện thông báo không tìm thấy
             return FileResponse(THU_MUC_WEB / 'index.html', status_code=404)
         if e.status_code == 405:
             return tra_loi(405, 'Phương thức không được hỗ trợ cho địa chỉ này.')

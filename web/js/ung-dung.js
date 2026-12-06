@@ -8,7 +8,7 @@ const TUYEN = [
   { mau: /^\/$/, ten: 'trang-chu' },
   { mau: /^\/dang-nhap$/, ten: 'dang-nhap' },
   { mau: /^\/cong$/, ten: 'cong', vai: ['quan_tri', 'bao_ve'] },
-  { mau: /^\/quan-tri(?:\/([a-z-]+))?$/, ten: 'quan-tri', vai: ['quan_tri'] },
+  { mau: /^\/quan-tri(?:\/(tong-quan|nhan-vien|nhat-ky|cai-dat|sao-luu|danh-gia))?$/, ten: 'quan-tri', vai: ['quan_tri'] },
 ];
 const VAI_TRO = { quan_tri: 'quản trị', bao_ve: 'bảo vệ' };
 
