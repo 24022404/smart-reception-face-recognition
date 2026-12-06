@@ -102,15 +102,18 @@ export class Camera {
   async batGia(lyDo, phien) {
     this.cheDo = 'gia';
     this.lyDoGia = lyDo;
-    this.gia = new CameraGia();
+    // giữ biến cục bộ: trong lúc chờ tải ảnh mẫu, người dùng có thể rời trang (dung() đặt this.gia = null)
+    const gia = new CameraGia();
+    this.gia = gia;
     try {
-      await this.gia.chonCanh(this.dsCanh.find((c) => c.ma === this.canh) || this.dsCanh[0]);
+      await gia.chonCanh(this.dsCanh.find((c) => c.ma === this.canh) || this.dsCanh[0]);
     } catch (e) {
-      this.bao('mat_camera', `Không dựng được camera giả: ${e.message}`);
+      if (phien === this.phien) this.bao('mat_camera', `Không dựng được camera giả: ${e.message}`);
       return;
     }
-    if (phien !== this.phien || this.daDung) { this.gia.dung(); return; }
-    await this.gan(this.gia.phat(), 'Camera giả: video mẫu DEMO');
+    if (phien !== this.phien || this.daDung) { gia.dung(); return; }
+    await this.gan(gia.phat(), 'Camera giả: video mẫu DEMO');
+    if (phien !== this.phien || this.daDung) { gia.dung(); return; }
     this.bao('dang_chay', lyDo);
   }
 

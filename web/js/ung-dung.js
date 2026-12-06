@@ -84,7 +84,8 @@ async function doiManHinh(moi, duong, cuonToi) {
   }
   goc.append(moi.phanTu);
   scrollTo(0, cuonToi || 0);
-  document.title = `${moi.dieuKhien.tieuDe || 'FaceGreet'}${moi.ten === 'trang-chu' ? '' : ' · FaceGreet'}`;
+  const td = typeof moi.dieuKhien.tieuDe === 'function' ? moi.dieuKhien.tieuDe() : moi.dieuKhien.tieuDe;   // màn hình có mục con tự đặt tên theo mục
+  document.title = `${td || 'FaceGreet'}${moi.ten === 'trang-chu' ? '' : ' · FaceGreet'}`;
   await hoatHinh(moi.phanTu, VAO, VUA);
 }
 

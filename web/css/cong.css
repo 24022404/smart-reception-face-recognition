@@ -34,9 +34,9 @@
 .khu-chao.dang-xac-minh { border-top-color: var(--chinh); }
 
 .khu-hang-cho { display: flex; flex-direction: column; }
-.tab { display: inline-flex; gap: var(--k-1); padding: 3px; background: var(--be-mat-2); border-radius: 10px; }
+.tab { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: var(--k-1); padding: 3px; background: var(--be-mat-2); border-radius: 10px; }
 .tab button { font: inherit; font-size: var(--c-1); font-weight: 600; border: 0; background: none; color: var(--chu-phu);
-  padding: 6px 12px; border-radius: 8px; cursor: pointer; min-height: 32px; }
+  padding: 6px 12px; border-radius: 8px; cursor: pointer; min-height: 32px; white-space: nowrap; }
 .tab button[aria-selected="true"] { background: var(--be-mat); color: var(--chinh-dam); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
 .so-dem { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--chinh); color: #fff;
   font-size: 11px; line-height: 18px; text-align: center; }
@@ -52,7 +52,7 @@
 .dang-ky-dau { display: flex; gap: var(--k-4); align-items: center; }
 .dang-ky-dau img { width: 96px; height: 96px; object-fit: cover; border-radius: var(--bo-nho); background: var(--be-mat-2); flex: none; }
 @media (max-width: 480px) {
-  .dau-trang { padding: var(--k-3); }
+  .dau-trang { padding: var(--k-3); position: static; }
   .dau-trang .day-phai { margin-left: 0; width: 100%; }
   .san-khau { width: calc(100% - 2 * var(--k-3)); }
 }

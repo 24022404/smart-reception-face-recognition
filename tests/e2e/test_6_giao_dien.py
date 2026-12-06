@@ -230,6 +230,15 @@ def test_man_hinh_cong(trang_co, rong):
     pg.locator('#chon-canh').select_option('gia_mao')
     expect(pg.locator('#loi-chao')).to_have_text('Phát hiện giả mạo: màn hình', timeout=20000)
     kiem(pg, 'cong_gia_mao', rong)
+    pg.locator('#chon-canh').select_option('trong')
+    pg.get_by_role('button', name='Gọi bảo vệ').click()
+    pg.get_by_role('tab', name=re.compile('^Yêu cầu, cảnh báo')).click()
+    expect(pg.locator('.muc-yeu-cau').first).to_be_visible()
+    kiem(pg, 'cong_yeu_cau', rong)
+    pg.get_by_role('button', name='Nhập mã nhân viên').click()
+    expect(pg.locator('#hop-nhap-ma')).to_be_visible()
+    pg.wait_for_timeout(300)                       # hết hiệu ứng mở hộp thoại
+    kiem(pg, 'cong_hop_nhap_ma', rong)
 
 
 @pytest.mark.usefixtures('co_nhan_vien_ten_dai')
@@ -243,7 +252,7 @@ def test_man_hinh_cong_dang_ky_nguoi_la(trang_co, rong):
 
 
 @pytest.mark.usefixtures('co_nhan_vien_ten_dai')
-@pytest.mark.parametrize('muc', ['tong-quan', 'nhan-vien', 'nhat-ky', 'cai-dat', 'sao-luu'])
+@pytest.mark.parametrize('muc', ['tong-quan', 'nhan-vien', 'nhat-ky', 'cai-dat', 'sao-luu', 'danh-gia'])
 def test_quan_tri(trang_co, rong, muc):
     pg = trang_co
     dang_nhap(pg, 'quantri', 'quantri123')
@@ -253,6 +262,8 @@ def test_quan_tri(trang_co, rong, muc):
         expect(pg.locator('#bang-nv')).to_contain_text(TEN_DAI)
     if muc == 'nhat-ky':
         expect(pg.locator('#so-trang')).to_contain_text('Trang 1/3')
+    if muc == 'danh-gia':
+        expect(pg.locator('#o-danh-gia')).to_have_attribute('aria-busy', 'false')
     kiem(pg, f'quan_tri_{muc}', rong)
 
 

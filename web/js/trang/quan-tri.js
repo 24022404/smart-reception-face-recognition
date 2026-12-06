@@ -55,6 +55,11 @@ function xacNhan(noiDung, chuDongY = 'Đồng ý') {
 }
 
 // ---------------- điều hướng giữa các mục ----------------
+function tieuDeMuc() {
+  const a = goc && mucHienTai ? goc.querySelector(`[data-muc="${mucHienTai}"]`) : null;
+  return a ? `${a.textContent} · ${tieuDe}` : tieuDe;
+}
+
 async function moMuc(ten) {
   const muc = MUC.includes(ten) ? ten : 'tong-quan';
   const cu = mucHienTai;
@@ -62,10 +67,12 @@ async function moMuc(ten) {
   goc.querySelectorAll('.menu-chinh a').forEach((a) => {
     if (a.dataset.muc === muc) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-  document.title = `${goc.querySelector(`[data-muc="${muc}"]`).textContent} · Quản trị · FaceGreet`;
   mucHienTai = muc;
   trangThai.muc = muc;
+  document.title = `${tieuDeMuc()} · FaceGreet`;
   if (cu !== null && cu !== muc) {
+    // đổi mục (kể cả bằng nút lùi của trình duyệt): đóng hộp thoại đang mở của mục cũ, không để treo
+    goc.querySelectorAll('dialog[open]').forEach((d) => dongHop(d));
     hoatHinh($(`muc-${muc}`), VAO);
     $(`muc-${muc}`).querySelector('h1').focus({ preventScroll: true });
     scrollTo(0, 0);
@@ -524,7 +531,7 @@ async function taiDanhGia() {
   moMuc(ctx.thamSo[0] || 'tong-quan');
 
   return {
-    tieuDe,
+    tieuDe: tieuDeMuc,
     capNhat: (thamSo) => moMuc(thamSo[0] || 'tong-quan'),
     huy() {
       daHuy = true;
