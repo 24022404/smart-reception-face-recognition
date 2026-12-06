@@ -66,26 +66,10 @@ export class Camera {
     if (phien !== this.phien || this.daDung) { luong.getTracks().forEach((t) => t.stop()); return; }
     this.cheDo = 'webcam';
     const track = luong.getVideoTracks()[0];
-    this.khoaPhoiSang(track);
+    // Không khóa phơi sáng: webcam laptop cần vài giây (có khi lâu hơn) để tự chỉnh; khóa sớm làm hình tối mãi.
     track.addEventListener('ended', () => this.bao('mat_camera', 'Webcam vừa bị ngắt (rút dây hoặc ứng dụng khác chiếm).'));
     await this.gan(luong, 'Hình ảnh trực tiếp từ webcam');
     this.bao('dang_chay');
-  }
-
-  // Khóa phơi sáng nếu thiết bị cho phép: để camera tự chỉnh 2 giây cho hợp ánh sáng rồi giữ nguyên mức đó,
-  // tránh hình sáng tối nhấp nháy làm bộ phát hiện mặt chập chờn. Thiết bị không hỗ trợ thì bỏ qua.
-  khoaPhoiSang(track) {
-    setTimeout(async () => {
-      try {
-        if (track.readyState !== 'live' || !track.getCapabilities) return;
-        const kn = track.getCapabilities();
-        const hien = track.getSettings();
-        if (kn.exposureMode && kn.exposureMode.includes('manual') && hien.exposureTime) {
-          await track.applyConstraints({ advanced: [{ exposureMode: 'manual', exposureTime: hien.exposureTime }] });
-          this.daKhoaPhoiSang = true;
-        }
-      } catch (e) { /* thiết bị từ chối: giữ phơi sáng tự động */ }
-    }, 2000);
   }
 
   async gan(luong, nhan) {

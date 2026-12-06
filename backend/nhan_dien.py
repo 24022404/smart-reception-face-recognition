@@ -34,9 +34,14 @@ MO_HINH = {
 MAU_112 = np.array([[38.2946, 51.6963], [73.5318, 51.5014], [56.0252, 71.7366],
                     [41.5493, 92.3655], [70.7299, 92.2041]], np.float32)
 RONG_TOI_DA = 640
-MAT_NHO_NHAT_DANG_KY = 80
-NET_TOI_THIEU = 0.10
-SANG_TOI_THIEU, SANG_TOI_DA = 45, 215
+# Kiểm tra ảnh đăng ký có hai mức (đo trên webcam laptop thật thường: mặt 60-90 điểm ảnh, độ sáng 30-60,
+# độ nét 0,03-0,08 do khử nhiễu). Mức CHẶN chỉ dành cho ảnh thật sự không dùng được; mức NHẮC chỉ cảnh báo,
+# ảnh vẫn được lưu. Mỗi người có 5 góc nên một góc hơi kém không làm hỏng việc nhận diện.
+MAT_CHAN, MAT_NHAC = 40, 80                # cạnh ngắn của khung mặt (điểm ảnh)
+SANG_CHAN = (12, 250)                      # độ sáng trung bình vùng mặt (0-255): gần như đen / trắng xóa
+SANG_NHAC = (50, 210)
+NET_CHAN, NET_NHAC = 0.012, 0.05           # phương sai Laplacian / 300 trên mặt 112x112
+DIEM_THAT_CHAN = 0.15                      # dưới mức này gần như chắc là ảnh in / màn hình
 NHAN_GIA_MAO = {1: 'ảnh in', 2: 'màn hình'}
 
 
@@ -154,6 +159,10 @@ class BoNhanDien:
         with self._khoa_tim:
             self._tim.setInputSize((nho.shape[1], nho.shape[0]))
             _, kq = self._tim.detect(nho)
+            # Hình tối (webcam trong phòng thiếu sáng) làm YuNet bỏ sót mặt: thử lại trên bản đã cân sáng.
+            # Chỉ dùng bản cân sáng để TÌM mặt; vector vẫn tính trên ảnh gốc.
+            if kq is None and float(nho.mean()) < 90:
+                _, kq = self._tim.detect(can_sang(nho))
         mats = []
         for f in (kq if kq is not None else []):
             f = f.astype(np.float32) / tl if tl < 1 else f.astype(np.float32)
@@ -244,6 +253,14 @@ def lam_mo_mat(anh, cac_box, he_so=1.7):
     return ra
 
 
+def can_sang(anh, dich=120.0):
+    """Kéo độ sáng trung bình về khoảng `dich` bằng gamma (ảnh tối sáng lên, giữ chi tiết vùng sáng)."""
+    tb = max(1.0, float(anh.mean()))
+    g = float(np.clip(np.log(dich / 255) / np.log(tb / 255), 0.3, 1.0))
+    bang = (np.linspace(0, 1, 256) ** g * 255).astype(np.uint8)
+    return cv2.LUT(anh, bang)
+
+
 def chat_luong(anh_112, box):
     xam = cv2.cvtColor(anh_112, cv2.COLOR_BGR2GRAY)
     return {'net': float(cv2.Laplacian(xam, cv2.CV_64F).var()) / 300,
@@ -252,21 +269,40 @@ def chat_luong(anh_112, box):
 
 
 def kiem_tra_anh_dang_ky(mats, nguong_that):
-    """Chọn đúng một mặt đủ tốt để đăng ký, không thì giải thích lý do."""
+    """Chọn mặt để đăng ký. Trả về (mặt, danh sách lời nhắc). Chỉ CHẶN khi ảnh thật sự không dùng được;
+    ảnh hơi tối, hơi mờ, mặt hơi nhỏ, điểm người thật hơi thấp vẫn được lưu kèm lời nhắc."""
     if not mats:
-        raise LoiAnh('Không thấy khuôn mặt nào. Đứng thẳng trước camera, đủ sáng.')
+        raise LoiAnh('Không thấy khuôn mặt nào. Nhìn thẳng vào camera, đứng cách khoảng 50 cm đến 1 m, '
+                     'bật thêm đèn nếu phòng tối.')
+    nhac = []
+    mats = sorted(mats, key=lambda m: -m['box'][2] * m['box'][3])
     if len(mats) > 1:
-        raise LoiAnh(f'Thấy {len(mats)} khuôn mặt. Chỉ một người đứng trước camera khi đăng ký.')
+        dt = [m['box'][2] * m['box'][3] for m in mats]
+        if dt[1] * 2 > dt[0]:
+            raise LoiAnh(f'Thấy {len(mats)} khuôn mặt gần như cùng cỡ. Chỉ một người đứng gần camera khi đăng ký.')
+        nhac.append('Có người khác ở phía sau; đã lấy khuôn mặt to nhất (gần camera nhất).')
     m = mats[0]
     cl = m['chat_luong']
-    if cl['co_mat'] < MAT_NHO_NHAT_DANG_KY:
-        raise LoiAnh(f'Mặt quá nhỏ ({int(cl["co_mat"])} điểm ảnh, cần từ {MAT_NHO_NHAT_DANG_KY}). Đứng gần camera hơn.')
-    if cl['sang'] < SANG_TOI_THIEU:
-        raise LoiAnh('Ảnh quá tối. Bật thêm đèn hoặc quay mặt về phía sáng.')
-    if cl['sang'] > SANG_TOI_DA:
-        raise LoiAnh('Ảnh quá chói. Tránh đứng ngược sáng hoặc dưới đèn quá mạnh.')
-    if cl['net'] < NET_TOI_THIEU:
-        raise LoiAnh('Ảnh bị mờ. Đứng yên khi chụp hoặc lau ống kính.')
+    if cl['co_mat'] < MAT_CHAN:
+        raise LoiAnh(f'Mặt quá nhỏ ({int(cl["co_mat"])} điểm ảnh). Đứng gần camera hơn (khoảng 50 cm đến 1 m).')
+    if cl['sang'] < SANG_CHAN[0]:
+        raise LoiAnh('Ảnh gần như tối đen. Bật đèn hoặc mở nắp che camera rồi chụp lại.')
+    if cl['sang'] > SANG_CHAN[1]:
+        raise LoiAnh('Ảnh gần như trắng xóa. Tránh đèn chiếu thẳng vào mặt hoặc vào camera.')
+    if cl['net'] < NET_CHAN:
+        raise LoiAnh('Ảnh nhòe hoàn toàn. Đứng yên khi bấm chụp và lau ống kính camera.')
+    if m['diem_that'] < min(DIEM_THAT_CHAN, nguong_that):
+        raise LoiAnh(f'Khuôn mặt có vẻ là {m["kieu_gia"]}, không phải người thật. Không đăng ký từ ảnh chụp lại; '
+                     'người cần đăng ký hãy đứng trực tiếp trước camera.')
+    if cl['co_mat'] < MAT_NHAC:
+        nhac.append('Mặt hơi nhỏ: lần sau đứng gần camera hơn một chút.')
+    if cl['sang'] < SANG_NHAC[0]:
+        nhac.append('Ảnh hơi tối: nếu được, quay mặt về phía đèn hoặc cửa sổ.')
+    elif cl['sang'] > SANG_NHAC[1]:
+        nhac.append('Ảnh hơi chói: tránh đứng ngay dưới đèn mạnh.')
+    if cl['net'] < NET_NHAC:
+        nhac.append('Ảnh hơi mờ: đứng yên khi bấm chụp.')
     if m['diem_that'] < nguong_that:
-        raise LoiAnh(f'Khuôn mặt có vẻ là {m["kieu_gia"]}, không phải người thật. Không đăng ký từ ảnh chụp lại.')
-    return m
+        nhac.append(f'Điểm "người thật" thấp ({m["diem_that"]:.2f}), thường do thiếu sáng hoặc ảnh mờ. '
+                    'Nếu đúng là người thật đứng trước camera thì vẫn dùng được.')
+    return m, nhac

@@ -92,14 +92,53 @@ def test_dang_ky_anh_khong_dung_duoc(quan_tri):
     # ảnh trên màn hình điện thoại -> bị chống giả mạo chặn
     r = quan_tri.put(url, content=camera_gia.khung_jpeg('gia_mao', 20), headers=JPEG)
     assert r.status_code == 422 and 'không phải người thật' in r.json()['loi']
-    # mặt quá nhỏ
-    r = quan_tri.put(url, content=camera_gia.khung_nguoi('moi01', 'thang', 0.45), headers=JPEG)
-    assert r.status_code == 422 and 'Mặt quá nhỏ' in r.json()['loi']
-    # ảnh quá tối
+    # mặt quá nhỏ để dùng (khoảng 30 điểm ảnh)
+    r = quan_tri.put(url, content=camera_gia.khung_nguoi('moi01', 'thang', 0.25), headers=JPEG)
+    assert r.status_code == 422 and 'Mặt quá nhỏ' in r.json()['loi'], r.text
+    # ảnh gần như tối đen
     anh = cv2.imdecode(np.frombuffer(camera_gia.khung_goc('thang'), np.uint8), cv2.IMREAD_COLOR)
-    toi = cv2.imencode('.jpg', (anh * 0.15).astype(np.uint8))[1].tobytes()
+    toi = cv2.imencode('.jpg', (anh * 0.05).astype(np.uint8))[1].tobytes()
     r = quan_tri.put(url, content=toi, headers=JPEG)
-    assert r.status_code == 422 and 'quá tối' in r.json()['loi']
+    assert r.status_code == 422 and ('tối đen' in r.json()['loi'] or 'Không thấy khuôn mặt' in r.json()['loi']), r.text
+
+
+def _nhu_webcam(jpeg, sang, mo, nhieu, hat=7):
+    """Biến ảnh mẫu thành giống ảnh webcam laptop: tối hơn, nhiễu hạt, mềm do khử nhiễu, nén JPEG 75."""
+    rng = np.random.default_rng(hat)
+    a = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR).astype(np.float32) * sang
+    a = np.clip(a + rng.normal(0, nhieu, a.shape), 0, 255).astype(np.uint8)
+    if mo:
+        a = cv2.GaussianBlur(a, (0, 0), mo)
+    return cv2.imencode('.jpg', a, [cv2.IMWRITE_JPEG_QUALITY, 75])[1].tobytes()
+
+
+def test_dang_ky_duoc_voi_anh_kieu_webcam_thuong(ung_dung_demo, quan_tri):
+    """Lỗi thật khi chạy với webcam laptop: ảnh hơi tối, hơi mờ, mặt khoảng 70 điểm ảnh bị chặn hết nên
+    không đăng ký được ai. Nay 5 góc đều lưu được (kèm lời nhắc), và sau đó cổng nhận ra đúng người."""
+    nv = quan_tri.post('/api/nhan_vien', json=NV).json()
+    dieu_kien = {'thang': (0.45, 0.8, 4), 'trai': (0.3, 1.2, 6), 'phai': (0.7, 1.8, 3), 'tren': (0.45, 0.8, 4),
+                 'duoi': (0.3, 1.2, 6)}
+    nhac = []
+    for goc, (sang, mo, nhieu) in dieu_kien.items():
+        anh = _nhu_webcam(camera_gia.khung_nguoi('moi01', goc, 0.6), sang, mo, nhieu)
+        r = quan_tri.put(f'/api/nhan_vien/{nv["id"]}/khuon_mat/{goc}', content=anh, headers=JPEG)
+        assert r.status_code == 200, f'{goc}: {r.text}'
+        nhac += r.json()['canh_bao']
+    assert len(r.json()['goc_da_chup']) == 5
+    assert any('hơi tối' in n for n in nhac) and any('hơi mờ' in n for n in nhac) and any('hơi nhỏ' in n for n in nhac)
+    # ảnh đủ tốt thì không có lời nhắc
+    r = quan_tri.put(f'/api/nhan_vien/{nv["id"]}/khuon_mat/thang', content=camera_gia.khung_goc('thang'), headers=JPEG)
+    assert r.status_code == 200 and r.json()['canh_bao'] == []
+    # nhận diện ở cổng bằng ảnh tối kiểu webcam: ra đúng tên
+    from conftest import cat_mat, MoPhongTrinhDuyet
+    tb = MoPhongTrinhDuyet()
+    goc_anh = cv2.imdecode(np.frombuffer(_nhu_webcam(camera_gia.khung_nguoi('moi01', 'thang', 0.7), 0.4, 1.0, 5, hat=3),
+                                         np.uint8), cv2.IMREAD_COLOR)
+    vet = tb.gan_vet(tb.tim(goc_anh))
+    assert len(vet) == 1
+    for _ in range(4):
+        kq = quan_tri.post(f'/api/cong/nhan_dien?vet={vet[0][0]}', content=cat_mat(goc_anh, vet[0][1]), headers=JPEG).json()
+    assert kq['trang_thai'] == 'nhan_ra' and kq['ho_ten'] == NV['ho_ten'], kq
 
 
 def test_hai_nguoi_trong_khung(quan_tri):
@@ -118,7 +157,7 @@ def test_goc_sau_la_nguoi_khac_bi_chan(quan_tri):
                         headers=JPEG).status_code == 200
     r = quan_tri.put(f'/api/nhan_vien/{nv["id"]}/khuon_mat/trai', content=camera_gia.khung_nguoi('la01', 'trai'),
                      headers=JPEG)
-    assert r.status_code == 422 and 'không giống ảnh góc' in r.json()['loi']
+    assert r.status_code == 422 and 'không giống các góc' in r.json()['loi']
 
 
 def test_khong_dang_ky_mot_nguoi_hai_lan(ung_dung_demo, quan_tri):

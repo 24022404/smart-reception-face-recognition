@@ -266,3 +266,37 @@ Sau khi sửa: code chỉ đổi CSS ở bước 13, lần chạy toàn bộ tes
   - Giải nén đè, chạy đúng lệnh xóa trong file.
   - `./chay.sh` lần 1 rồi lần 2.
   - Bấm các luồng: chào nhân viên, người lạ vào hàng chờ, cho vào, gọi bảo vệ, trái quyền, CSV, sao lưu, khôi phục, đăng xuất, 6 mục quản trị.
+
+## V2 - Sửa sau giao hàng: chụp đăng ký bị chặn với webcam thật — XONG
+**Người dùng báo:** chạy với webcam laptop thì chụp đăng ký luôn bị từ chối ("ảnh quá tối", "mờ"…), không đăng ký được ai.
+
+**Nguyên nhân gốc:** ngưỡng kiểm tra ảnh đăng ký được chỉnh trên ảnh mẫu tổng hợp rất nét, không hợp ảnh webcam. Đo lại bằng ảnh mẫu biến đổi giống webcam (tối hơn, nhiễu hạt, mềm do khử nhiễu, JPEG 75):
+
+| | Ảnh mẫu | Kiểu webcam | Ngưỡng cũ (chặn) |
+|---|---|---|---|
+| Độ sáng vùng mặt | 94 | 27 đến 66 | < 45 |
+| Độ nét | 0,77 đến 1,11 | 0,02 đến 0,08 | < 0,10 |
+| Cạnh mặt (điểm ảnh) | 66 đến 78 | như bên trái | < 80 |
+
+Kết quả cũ: 20/20 ảnh thử đều bị chặn. Thêm ba nguyên nhân:
+- Phơi sáng bị khóa 2 giây sau khi mở camera, lúc webcam laptop có thể chưa tự chỉnh xong, nên hình tối mãi.
+- Mỗi góc phải giống MỌI góc đã chụp trong khoảng ngưỡng + 0,1, quá gắt với mặt quay trái so với quay phải.
+- Hình tối làm YuNet bỏ sót mặt.
+
+**Sửa:**
+- **Hai mức kiểm tra.** Chỉ CHẶN khi ảnh thật sự không dùng được: mặt < 40 px, gần như đen hoặc trắng xóa, nhòe hoàn toàn, điểm người thật < 0,15. Các trường hợp hơi tối, hơi mờ, mặt hơi nhỏ, điểm người thật hơi thấp vẫn lưu, kèm lời nhắc màu vàng nói cách cải thiện.
+- **Nhiều mặt:** lấy mặt to nhất nếu các mặt khác nhỏ hơn hẳn (người đi qua phía sau).
+- **Kiểm cùng người:** chỉ cần giống MỘT góc đã chụp trong khoảng ngưỡng + 0,25. Người khác thực tế cách khoảng 0,98.
+- **Phơi sáng:** bỏ khóa, để webcam tự chỉnh liên tục.
+- **Tìm mặt:** không thấy mặt mà hình tối thì tìm lại trên bản đã cân sáng (gamma). Vector vẫn tính trên ảnh gốc.
+
+**Bằng chứng:** `tests/test_nhan_vien.py::test_dang_ky_duoc_voi_anh_kieu_webcam_thuong`. 5 góc kiểu webcam (tối 0,3 đến 0,7, mờ, nhiễu) đều lưu được, có lời nhắc; sau đó ảnh cổng tối được nhận ra đúng tên và mở cửa (độ giống 0,87).
+
+**Test đổi và lý do:**
+- `test_dang_ky_anh_khong_dung_duoc`: mặt quá nhỏ đổi từ hệ số 0,45 (khoảng 58 px) sang 0,25 (khoảng 30 px); tối đổi từ ×0,15 sang ×0,05. Lý do: mức chặn mới cố ý thấp hơn, các mức cũ nay chỉ nhắc và đã có test nhắc riêng.
+- `test_goc_sau_la_nguoi_khac_bi_chan`: đổi câu chữ thông báo; vẫn chặn người khác.
+- `test_canh_di_kem_sinh_canh_bao` và `test_xu_ly_canh_bao`: hỏng cả trước khi sửa vì luật lảng vảng tính theo giờ thật, mà máy chậm phát cảnh 9 giây mất 21 giây. Nay đặt ngưỡng lảng vảng 600 giây trong hai test chỉ kiểm đi kèm; lảng vảng vẫn có test riêng.
+
+Toàn bộ test: **247 passed**.
+
+**Chưa kiểm:** webcam thật (môi trường không có camera).

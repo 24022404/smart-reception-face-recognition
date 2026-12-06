@@ -200,7 +200,7 @@ Mọi API trả JSON; lỗi có dạng `{"loi": "câu tiếng Việt nói rõ c�
 - `tests/e2e/test_7_luong_vong_2.py`: nhập mã, gọi bảo vệ, cảnh báo đi kèm, điều hướng không tải lại trang, bấm liên tục, khung bám mặt vẽ mỗi khung hình, trang Đánh giá.
 - `tests/e2e/test_6_giao_dien.py`: kiểm bố cục ở 360, 768, 1280, 1920 px (tràn, cắt chữ, đè nhau, tương phản, bàn phím). Đặt `FACEGREET_LUU_ANH=1` để lưu ảnh chụp vào `docs/anh/`.
 
-Lần chạy gần nhất: 246 test qua (API + end-to-end + bố cục), xem [docs/bang_chung/pytest_toan_bo.txt](docs/bang_chung/pytest_toan_bo.txt).
+Lần chạy gần nhất: 247 test qua (API + end-to-end + bố cục), xem [docs/bang_chung/pytest_toan_bo.txt](docs/bang_chung/pytest_toan_bo.txt).
 
 ### Số liệu đánh giá (mục I)
 
@@ -256,6 +256,7 @@ Luật bất thường (đi kèm, lảng vảng): 9/9 cảnh video giả cho đ�
 | `./chay.sh: Permission denied` | `bash chay.sh` |
 | `DLL load failed` khi nạp onnxruntime hoặc cv2 (Windows) | Cài "Microsoft Visual C++ Redistributable" bản x64 mới nhất từ trang của Microsoft rồi chạy lại |
 | "Trình duyệt chỉ cho dùng webcam trên https hoặc http://127.0.0.1" | Trang đang mở bằng địa chỉ mạng (ví dụ `http://192.168.1.5:8000`). Mở trên chính máy chạy FaceGreet, hoặc đặt máy chủ sau https |
+| Chụp đăng ký báo "Lưu ý: ảnh hơi tối / hơi mờ" | Ảnh vẫn được lưu. Muốn nhận diện tốt hơn thì bật đèn, quay mặt về phía sáng, đứng yên khi bấm chụp rồi bấm "Chụp lại góc này" |
 | Trang không mở webcam | Bấm biểu tượng camera trên thanh địa chỉ để cho phép; hoặc dùng camera giả |
 | "Bản sao lưu được tạo bằng khóa mã hóa khác" | Chép `du_lieu/khoa_ma_hoa.key` của máy cũ sang rồi khởi động lại |
 | Quên mật khẩu quản trị | `python -m backend.khoi_tao --dat-mat-khau quantri` (dùng python trong `.venv`) |

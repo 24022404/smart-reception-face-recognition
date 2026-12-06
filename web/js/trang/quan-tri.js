@@ -325,8 +325,9 @@ async function chupGoc() {
     const ten = dsGoc[gocChon];
     try {
       nvChup = await api(`/api/nhan_vien/${nvChup.id}/khuon_mat/${gocChon}`, { method: 'PUT', than: anh.blob, kieu: 'image/jpeg' });
-      kq.className = 'thong-bao-khung tot';
-      kq.textContent = `Đã lưu góc "${ten}".`;
+      const nhac = nvChup.canh_bao || [];
+      kq.className = `thong-bao-khung ${nhac.length ? 'canh-bao' : 'tot'}`;
+      kq.textContent = `Đã lưu góc "${ten}".` + (nhac.length ? ` Lưu ý: ${nhac.join(' ')}` : '');
       gocChon = Object.keys(dsGoc).find((g) => !nvChup.goc_da_chup.includes(g)) || gocChon;
       if (nvChup.goc_da_chup.length === 5) kq.textContent += ' Đã đủ 5 góc. Bấm "Xong" để đóng.';
     } catch (e) {

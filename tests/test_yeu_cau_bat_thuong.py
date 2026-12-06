@@ -69,7 +69,9 @@ def test_nguoi_den_sau_khoang_thoi_gian_khong_tinh_di_kem():
 
 # ---------------- qua API, với video giả ----------------
 def test_canh_di_kem_sinh_canh_bao(ung_dung_demo, bao_ve):
-    ung_dung_demo.state.dv.sua_cai_dat({'giay_di_kem': 1})
+    # luật lảng vảng tính theo giờ thật: máy chậm phát cảnh lâu hơn 20 giây thì báo lảng vảng lẫn vào.
+    # Test này chỉ kiểm luật đi kèm (lảng vảng có test riêng), nên đặt ngưỡng lảng vảng rất cao.
+    ung_dung_demo.state.dv.sua_cai_dat({'giay_di_kem': 1, 'giay_lang_vang': 600})
     kq = chay_canh(bao_ve, 'di_kem', bao_vet=True, may='cong-a')
     cb = [c for k in kq for c in k['canh_bao']]
     assert [c['loai'] for c in cb] == ['di_kem'], cb
@@ -93,7 +95,9 @@ def test_canh_lang_vang_sinh_canh_bao(ung_dung_demo, bao_ve, monkeypatch):
 
 
 def test_xu_ly_canh_bao(ung_dung_demo, bao_ve):
-    ung_dung_demo.state.dv.sua_cai_dat({'giay_di_kem': 1})
+    # luật lảng vảng tính theo giờ thật: máy chậm phát cảnh lâu hơn 20 giây thì báo lảng vảng lẫn vào.
+    # Test này chỉ kiểm luật đi kèm (lảng vảng có test riêng), nên đặt ngưỡng lảng vảng rất cao.
+    ung_dung_demo.state.dv.sua_cai_dat({'giay_di_kem': 1, 'giay_lang_vang': 600})
     chay_canh(bao_ve, 'di_kem', bao_vet=True)
     yc = bao_ve.get('/api/yeu_cau').json()['muc'][0]
     assert bao_ve.post(f'/api/yeu_cau/{yc["id"]}/mo_cua').status_code == 422      # cảnh báo không "mở cửa"

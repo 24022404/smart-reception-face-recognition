@@ -51,3 +51,5 @@ Các chi tiết hướng dẫn dự án không nói rõ. Mỗi mục ghi điều
 34. **Luật đi kèm:** chỉ tính người còn trong hình lúc cửa mở hoặc xuất hiện trong N giây sau (mặc định 4). Người đã rời khỏi hình trước đó không thể đi qua cửa nên không tính.
 35. **Đường dẫn cũ `.html`** (bản vòng 1) chuyển 301 sang đường dẫn mới để dấu trang cũ vẫn dùng được.
 36. **Bộ kiểm bố cục bỏ qua cặp đè nhau giữa chân hộp thoại dính đáy và nội dung cuộn bên dưới nó**: đó là thiết kế (chân hộp thoại luôn thấy nút Lưu). Mọi cặp khác vẫn bị kiểm.
+37. **Không khóa phơi sáng webcam** (lệch với gợi ý J4 "khóa phơi sáng nếu thiết bị cho phép"): khóa sau 2 giây làm webcam laptop kẹt ở hình tối. Ổn định hình tốt hơn nhờ bộ lọc Kalman của luồng theo mặt.
+38. **Kiểm tra ảnh đăng ký hai mức** (`backend/nhan_dien.py`, `MAT_CHAN`, `SANG_CHAN`, `NET_CHAN`, `DIEM_THAT_CHAN`): chỉ chặn ảnh không dùng được, còn lại lưu kèm lời nhắc. Người đăng ký luôn có quản trị đứng cạnh, nên điểm "người thật" thấp chỉ nhắc (chặn khi dưới 0,15).

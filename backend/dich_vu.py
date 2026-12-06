@@ -275,20 +275,25 @@ class DichVu:
         try:
             anh = giai_ma_anh(du_lieu_anh)
             mats = self.nd.phan_tich(anh)
-            m = kiem_tra_anh_dang_ky(mats, self._cai_dat['nguong_that'])
+            m, nhac = kiem_tra_anh_dang_ky(mats, self._cai_dat['nguong_that'])
         except LoiAnh as loi:
             raise LoiNghiepVu(str(loi), 422)
-        return self._luu_khuon_mat(nid, goc, m['vector'], self.nd.anh_mat(anh, m['box']))
+        nv = self._luu_khuon_mat(nid, goc, m['vector'], self.nd.anh_mat(anh, m['box']))
+        return {**nv, 'canh_bao': nhac}
 
     def _luu_khuon_mat(self, nid, goc, vector, anh_mat):
         nguong = self._cai_dat['nguong_nhan_dien']
         with self.csdl.ket_noi() as kn:
             cu = kn.execute('SELECT goc, vector_ma_hoa FROM khuon_mat WHERE nhan_vien_id = ? AND goc != ?', (nid, goc)).fetchall()
-        for r in cu:
-            d = 1.0 - float(self.mh.giai_vector(r['vector_ma_hoa']) @ vector)
-            if d > nguong + 0.1:
-                raise LoiNghiepVu(f'Ảnh này không giống ảnh góc "{GOC_CHUP[r["goc"]]}" đã chụp (khoảng cách {d:.2f}). '
-                                  'Có thể là người khác đứng trước camera. Chụp lại.', 422)
+        # Cùng người: chỉ cần giống MỘT góc đã chụp (mặt quay trái và quay phải có thể khác nhau nhiều).
+        # Ngưỡng rộng hơn ngưỡng nhận diện 0,25 vì ảnh góc nghiêng xa ảnh nhìn thẳng; người khác thường cách > 0,9.
+        if cu:
+            kc = [(1.0 - float(self.mh.giai_vector(r['vector_ma_hoa']) @ vector), r['goc']) for r in cu]
+            d, goc_gan = min(kc)
+            if d > nguong + 0.25:
+                raise LoiNghiepVu(f'Ảnh này không giống các góc đã chụp (gần nhất là góc "{GOC_CHUP[goc_gan]}", '
+                                  f'khoảng cách {d:.2f}). Có thể là người khác đứng trước camera. '
+                                  'Nếu đúng người, xóa các góc cũ rồi chụp lại từ góc "Nhìn thẳng".', 422)
         khac, d = self.so_khop(vector, bo_qua_id=nid)
         if khac is not None and d < nguong:
             ten = self._nhan_vien.get(khac, {}).get('ho_ten', f'#{khac}')
