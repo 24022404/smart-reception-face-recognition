@@ -29,3 +29,52 @@ Môi trường khảo sát: Linux trên đám mây, Python 3.11.15, không có w
 
 ### Quyết định sau khảo sát
 Viết lại phần lớn theo phạm vi mới, giữ lại model nhận diện đã tinh chỉnh (`model_tinh_chinh.onnx`, ngưỡng 0.57 từ notebook 01) và ý tưởng xác nhận qua nhiều khung hình. Bỏ tensorflow và deepface: mọi model chạy bằng onnxruntime và OpenCV. Lý do và các giả định ghi ở `docs/gia_dinh.md`.
+
+## Giai đoạn 1: Nền tảng — XONG
+
+| Việc | Kết quả | Bằng chứng |
+|---|---|---|
+| `./chay.sh` trên thư mục sạch | Tìm Python 3.10 đến 3.12 (thử `py -3.12/-3.11/-3.10` rồi `python3.x`, `python`), tạo `.venv`, cài thư viện ghim phiên bản, kiểm tra 3 model ONNX (sha256), migration, tạo tài khoản demo, nạp 3 nhân viên DEMO, chạy máy chủ, mở trình duyệt, in địa chỉ và tài khoản | chạy ở `/tmp/sach1` (Python 3.12): log không có dòng WARNING/ERROR |
+| Chạy lại lần 2 | Bỏ qua các bước đã xong ("Thư viện: đã cài đủ", "Tài khoản demo: đã có sẵn") | như trên |
+| Cổng bị chiếm | Tự chuyển cổng và in "Cổng 8900 đang bị chương trình khác dùng -> chuyển sang cổng 8902" | chạy thử khi 8900, 8901 đang bận |
+| Camera giả `FACEGREET_CAMERA_GIA=1` | Máy chủ dựng khung hình từ 5 ảnh mặt tổng hợp (không có người thật), 6 cảnh: tổng hợp, nhân viên, người lạ, ảnh trên điện thoại, người mới xoay mặt, không người | `tests/test_cong.py`, `tests/e2e/test_1_cong.py` |
+| Thư viện Windows | Mọi gói trong `requirements.txt` có bánh xe cho win_amd64, Python 3.10/3.11/3.12 | `pip download --only-binary=:all: --platform win_amd64 --python-version 3.1x -r requirements.txt` thoát mã 0 |
+
+## Giai đoạn 2: Backend — XONG
+
+FastAPI, SQLite có migration (`backend/migrations/*.sql`, bảng `schema_migrations`), phân quyền ở backend, CSRF, mã hóa dữ liệu khuôn mặt, log xoay vòng ở `du_lieu/log/facegreet.log`, cấu hình bằng biến môi trường `FACEGREET_*`.
+Test đường lỗi có đủ: dữ liệu sai (422 tiếng Việt), thiếu quyền (401/403 cho từng API), camera mất (`test_cong.py::test_mat_camera_duoc_bao` + e2e mất kết nối), model lỗi (503, `test_loi_he_thong.py`), CSDL bị khóa (503 "đang bận"), upload quá lớn (413), đăng nhập sai nhiều lần (429), sao lưu hỏng/khác khóa (422).
+Bằng chứng: `docs/bang_chung/pytest_toan_bo.txt` (130 test backend qua).
+
+## Giai đoạn 3: Frontend — XONG
+Trang mở đầu 3D (tải lười, ảnh tĩnh dự phòng), đăng nhập, cổng, quản trị, 403, 404. CSP chặt (không script/style nội tuyến). Không lỗi console: mọi test e2e đều hỏng nếu có lỗi/cảnh báo console hoặc phản hồi HTTP lỗi ngoài dự kiến.
+
+## Giai đoạn 4: Kiểm kê nút — XONG
+`docs/kiem_ke_chuc_nang.md`. Quét hai chiều tìm ra 2 API mồ côi (`GET /api/phien`, `GET /api/nhan_vien/{id}`), đã xóa. Không có `href="#"`, TODO, alert.
+
+## Giai đoạn 5: End-to-end — XONG
+24 test Playwright bấm thật trên Chromium với máy chủ thật (`tests/e2e/test_1..5`): đăng nhập, cổng chào đúng tên, giả mạo, người lạ vào hàng chờ, cho vào, từ chối, đăng ký từ hàng chờ, thêm nhân viên + chụp 5 góc, sửa, bật/tắt, xóa, nhật ký lọc + CSV, cài đặt, sao lưu + xóa DEMO + khôi phục (cả file hỏng), đăng xuất, trái quyền (giao diện và gọi thẳng API), thiếu CSRF, khóa đăng nhập, webcam (thiết bị giả lập của Chromium phát video DEMO), không webcam → camera giả, mất kết nối máy chủ rồi tự nối lại, bấm đúp.
+
+## Giai đoạn 6: Giao diện — XONG
+`tests/e2e/test_6_giao_dien.py`: 44 test ở 360/768/1280/1920 px tự kiểm tràn ngang, cắt chữ, phần tử bấm được đè nhau, khung camera méo, tương phản WCAG AA, nhãn cho nút chỉ có biểu tượng, phông chữ đã tải, Tab qua từng phần tử có viền tập trung. Dữ liệu khắc nghiệt: tên 80 ký tự, 30 người lạ, 130 lượt nhật ký. Ảnh chụp: `docs/anh/*.jpg` (chạy với `FACEGREET_LUU_ANH=1`), đã tự xem lại.
+
+Lỗi tìm thấy và đã sửa trong giai đoạn 6:
+1. Màn hình cổng ở 360 px tràn ngang 42 px (ô chọn cảnh mẫu dài). Sửa: cột lưới `minmax(0, 1fr)`.
+2. Trang quản trị ở 360 px tràn ngang 290 px (phần tử ẩn cho trình đọc màn hình trong bảng cuộn). Sửa: `.bang-cuon { position: relative }`.
+3. Nhãn giờ của biểu đồ theo giờ bị cắt; số trên 24 cột đè nhau ở màn hẹp. Sửa: bỏ `overflow: hidden`, ẩn số dưới 600 px (số liệu vẫn có trong `aria-label`).
+4. Giờ đến "08:19" bị bẻ thành 4 dòng cạnh tên rất dài. Sửa: giờ không xuống dòng.
+5. Bảng nhân viên và nhật ký bẻ chữ giữa từ ("Nguy-ễn", "DEM-O") vì `overflow-wrap: anywhere` toàn trang. Sửa: `break-word` + độ rộng tối thiểu cho bảng, màn hẹp thì cuộn ngang trong khung bảng.
+6. Hàng chờ 30 người làm trang cổng dài 6.000 px trên máy tính. Sửa: danh sách cuộn bên trong, cao tối đa theo màn hình.
+7. Menu quản trị ở 360 px bị cắt chữ "Cài đặt" (cuộn ngang). Sửa: cho xuống dòng.
+
+## Lỗi phát hiện ở phần khác khi đang làm (luật A7) — đã sửa hết
+| Lỗi | Phát hiện khi | Sửa |
+|---|---|---|
+| 2 giờ sáng chào "buổi trưa" | test lời chào | khung giờ tường minh |
+| Ảnh tối bị báo "mờ" | test chụp ảnh | kiểm tra độ sáng trước độ nét |
+| `True`/`2.5` lọt qua kiểm tra số nguyên ở Cài đặt | test dữ liệu sai | kiểu chặt `StrictInt/StrictFloat` |
+| Khởi động lại nhanh thì máy chủ nhảy sang cổng khác (cổng cũ còn TIME_WAIT) | e2e mất kết nối | kiểm tra cổng giống uvicorn (`SO_REUSEADDR` trên Linux/macOS, `SO_EXCLUSIVEADDRUSE` trên Windows) |
+| Mất mạng khi bấm Đăng xuất vẫn báo "Bạn đã đăng xuất" dù phiên còn | rà mã | báo lỗi, không chuyển trang |
+| Thông báo thiếu quyền chung chung | e2e trái quyền | nói rõ cần tài khoản nào và cách xử lý |
+| Tab hàng chờ không đúng mẫu bàn phím ARIA (tab không chọn vẫn nằm trong thứ tự Tab) | kiểm kê | `tabindex` luân phiên |
+| Mật khẩu demo in ra kể cả khi đã đổi | viết giả định | chỉ in khi mật khẩu demo còn đúng; thêm lệnh `--dat-mat-khau` |

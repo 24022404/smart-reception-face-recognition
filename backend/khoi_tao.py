@@ -1,6 +1,7 @@
 """Chuẩn bị dữ liệu: chạy migration, tạo tài khoản demo, nạp nhân viên DEMO (một lần).
 
 Chạy:  python -m backend.khoi_tao [--khong-demo]
+Đổi mật khẩu một tài khoản (hỏi mật khẩu mới, không hiện khi gõ):  python -m backend.khoi_tao --dat-mat-khau quantri
 Chạy lại nhiều lần không sao: việc đã làm thì bỏ qua.
 """
 import argparse
@@ -62,11 +63,36 @@ def nap_nhan_vien_demo(dv):
     return so
 
 
+def dat_mat_khau(ch, ten):
+    import getpass
+    from .bao_mat import QuanLyPhien
+    from .csdl import CoSoDuLieu
+    csdl = CoSoDuLieu(ch.file_csdl, ch.giay_cho_csdl)
+    csdl.migrate()
+    mk = getpass.getpass(f'Mật khẩu mới cho "{ten}" (ít nhất 8 ký tự): ')
+    if mk != getpass.getpass('Nhập lại mật khẩu mới: '):
+        print('Hai lần nhập không khớp. Chưa đổi gì.')
+        return 1
+    try:
+        co = QuanLyPhien(csdl, ch).dat_mat_khau(ten, mk)
+    except ValueError as loi:
+        print(loi, 'Chưa đổi gì.')
+        return 1
+    if not co:
+        print(f'Không có tài khoản "{ten}".')
+        return 1
+    print(f'Đã đổi mật khẩu "{ten}" và đăng xuất mọi phiên của tài khoản này.')
+    return 0
+
+
 def main():
     p = argparse.ArgumentParser(description='Chuẩn bị cơ sở dữ liệu FaceGreet')
     p.add_argument('--khong-demo', action='store_true', help='không nạp nhân viên DEMO')
+    p.add_argument('--dat-mat-khau', metavar='TEN', help='đổi mật khẩu tài khoản TEN rồi thoát')
     a = p.parse_args()
     ch = CauHinh()
+    if a.dat_mat_khau:
+        return dat_mat_khau(ch, a.dat_mat_khau)
     cai_log(ch)
     log = logging.getLogger('facegreet.khoi_tao')
     from .csdl import CoSoDuLieu

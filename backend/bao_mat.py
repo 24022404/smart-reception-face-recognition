@@ -57,6 +57,18 @@ class QuanLyPhien:
             return True
 
     # ---------- giới hạn đăng nhập sai ----------
+    def dat_mat_khau(self, ten, mat_khau):
+        """Đổi mật khẩu và hủy mọi phiên đang mở của tài khoản. Trả False nếu không có tài khoản."""
+        if len(mat_khau) < 8:
+            raise ValueError('Mật khẩu cần ít nhất 8 ký tự.')
+        with self.csdl.ket_noi(ghi=True) as kn:
+            tk = kn.execute('SELECT id FROM tai_khoan WHERE ten_dang_nhap = ?', (ten,)).fetchone()
+            if tk is None:
+                return False
+            kn.execute('UPDATE tai_khoan SET mat_khau_bam = ? WHERE id = ?', (bam_mat_khau(mat_khau), tk['id']))
+            kn.execute('DELETE FROM phien WHERE tai_khoan_id = ?', (tk['id'],))
+        return True
+
     def _khoa_gioi_han(self, ten, ip):
         return [f'ten:{ten.lower()}', f'ip:{ip}']
 

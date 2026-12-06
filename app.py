@@ -41,7 +41,14 @@ def chon_cong(host, cong_muon):
     return None
 
 
-def mo_trinh_duyet_khi_san_sang(dia_chi, mo):
+def mat_khau_demo_con_dung(csdl, ten, mk):
+    from backend.bao_mat import kiem_mat_khau
+    with csdl.ket_noi() as kn:
+        tk = kn.execute('SELECT mat_khau_bam FROM tai_khoan WHERE ten_dang_nhap = ?', (ten,)).fetchone()
+    return tk is not None and kiem_mat_khau(mk, tk['mat_khau_bam'])
+
+
+def mo_trinh_duyet_khi_san_sang(dia_chi, mo, csdl):
     for _ in range(120):
         try:
             with urllib.request.urlopen(dia_chi + '/api/suc_khoe', timeout=2) as r:
@@ -52,7 +59,8 @@ def mo_trinh_duyet_khi_san_sang(dia_chi, mo):
     print('\n' + '=' * 64)
     print(f'  FaceGreet đã chạy:  {dia_chi}')
     for ten, mk, vai, _ in TAI_KHOAN_DEMO:
-        print(f'  Tài khoản demo ({ "quản trị" if vai == "quan_tri" else "bảo vệ" }):  {ten} / {mk}')
+        if mat_khau_demo_con_dung(csdl, ten, mk):            # đã đổi mật khẩu thì không in mật khẩu cũ
+            print(f'  Tài khoản demo ({ "quản trị" if vai == "quan_tri" else "bảo vệ" }):  {ten} / {mk}')
     print('  Dừng máy chủ: bấm Ctrl + C trong cửa sổ này.')
     print('=' * 64 + '\n', flush=True)
     if mo:
@@ -81,7 +89,7 @@ def main():
     from backend.may_chu import tao_ung_dung
     app = tao_ung_dung(ch)
     mo = os.environ.get('FACEGREET_MO_TRINH_DUYET', '1') != '0'
-    threading.Thread(target=mo_trinh_duyet_khi_san_sang, args=(dia_chi, mo), daemon=True).start()
+    threading.Thread(target=mo_trinh_duyet_khi_san_sang, args=(dia_chi, mo, app.state.csdl), daemon=True).start()
     uvicorn.run(app, host=ch.host, port=cong, log_config=None, log_level='warning', timeout_graceful_shutdown=2,
                 ws_ping_interval=20, ws_ping_timeout=20)
     return 0

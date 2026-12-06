@@ -1,4 +1,5 @@
 """Đăng nhập, phiên, CSRF, giới hạn đăng nhập sai."""
+import pytest
 from fastapi.testclient import TestClient
 
 from backend.bao_mat import bam_mat_khau, kiem_mat_khau
@@ -104,3 +105,16 @@ def test_kiem_tra_phien_cong_khai(an_danh, ung_dung):
     assert an_danh.get('/api/phien/kiem_tra').json() == {'phien': None}
     c = dang_nhap(ung_dung, 'baove', 'baove123')
     assert c.get('/api/phien/kiem_tra').json()['phien']['vai_tro'] == 'bao_ve'
+
+
+def test_dat_mat_khau_huy_phien_cu(ung_dung):
+    c = dang_nhap(ung_dung, 'baove', 'baove123')
+    ql = ung_dung.state.phien
+    with pytest.raises(ValueError):
+        ql.dat_mat_khau('baove', 'ngan')
+    assert ql.dat_mat_khau('khong-co', 'mat-khau-dai-du') is False
+    assert ql.dat_mat_khau('baove', 'mat-khau-moi-123') is True
+    assert c.get('/api/nguoi_la').status_code == 401                 # phiên cũ bị hủy
+    an = TestClient(ung_dung, base_url=DIA_CHI)
+    assert an.post('/api/dang_nhap', json={'ten_dang_nhap': 'baove', 'mat_khau': 'baove123'}).status_code == 401
+    assert an.post('/api/dang_nhap', json={'ten_dang_nhap': 'baove', 'mat_khau': 'mat-khau-moi-123'}).status_code == 200
