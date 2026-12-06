@@ -6,7 +6,7 @@ from playwright.sync_api import expect
 @pytest.mark.cho_phep_http('/api/dang_nhap')
 def test_sai_5_lan_bi_khoa(trang):
     pg = trang
-    pg.goto('/dang-nhap.html')
+    pg.goto('/dang-nhap')
     for _ in range(5):
         pg.get_by_label('Tên đăng nhập').fill('baove')
         pg.get_by_label('Mật khẩu', exact=True).fill('doan-mo')

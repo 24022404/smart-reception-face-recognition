@@ -83,6 +83,9 @@ export function dongBangCho(soCot, soDong = 4) {
 
 // Hộp thoại mở/đóng mượt. Đóng ngay nếu đang chạy hiệu ứng khác, không để hộp thoại treo mở sai.
 export function moHop(hop) {
+  hop.lanDong = (hop.lanDong || 0) + 1;     // hủy lần đóng đang chạy dở (nếu có): hộp thoại ở lại mở
+  hop.inert = false;
+  delete hop.dataset.dangDong;
   if (hop.open) return;
   hop.showModal();
   hoatHinh(hop, [{ opacity: 0, transform: 'translateY(10px) scale(.98)' }, { opacity: 1, transform: 'none' }], VUA);
@@ -90,9 +93,14 @@ export function moHop(hop) {
 
 export async function dongHop(hop) {
   if (!hop.open || hop.dataset.dangDong) return;
+  const lan = (hop.lanDong || 0) + 1;
+  hop.lanDong = lan;
   hop.dataset.dangDong = '1';
+  hop.inert = true;            // đang mờ đi: không bấm nhầm được nút bên trong
   await hoatHinh(hop, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(6px) scale(.98)' }], NHANH);
+  if (hop.lanDong !== lan) return;          // đã được mở lại trong lúc mờ đi
   delete hop.dataset.dangDong;
+  hop.inert = false;
   if (hop.open) hop.close();
 }
 

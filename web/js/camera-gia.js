@@ -23,7 +23,7 @@ function tenAnhCan(canh) {
   const ten = new Set();
   for (const d of canh.doan) {
     for (const nv of d.nguoi) {
-      if (nv.cd === 'xoay') GOC_XOAY.forEach((g) => ten.add(g === 'thang' ? nv.anh : `${nv.anh}_${g}`));
+      if (nv.cd === 'xoay') GOC_XOAY.forEach((g) => ten.add(`${nv.anh}_${g}`));   // cùng tên với viTri(), kể cả góc 'thang'
       else if (nv.cd === 'dien_thoai') ten.add(`dt_${nv.anh}`);
       else ten.add(nv.anh);
     }

@@ -7,7 +7,7 @@ from .tro_giup import chon_canh, dang_nhap, thong_bao
 
 
 def test_nhan_vien_duoc_chao_theo_ten(trang):
-    dang_nhap(trang, 'baove', 'baove123', cho='**/cong.html')
+    dang_nhap(trang, 'baove', 'baove123', cho='**/cong')
     expect(trang.locator('#trang-thai-camera')).to_have_text('Đang dùng CAMERA GIẢ (DEMO)')
     expect(trang.locator('#thanh-gia')).to_contain_text('FACEGREET_CAMERA_GIA=1')
     expect(trang.locator('#lien-ket-quan-tri')).to_be_hidden()          # bảo vệ không thấy liên kết quản trị
@@ -15,12 +15,15 @@ def test_nhan_vien_duoc_chao_theo_ten(trang):
     expect(trang.locator('#loi-chao')).to_have_text(re.compile(r'^Chào buổi (sáng|trưa|chiều|tối), chị Hà!$'), timeout=20000)
     expect(trang.locator('#chi-tiet-chao')).to_contain_text('Lê Thu Hà')
     expect(trang.locator('#chong-gia')).to_contain_text('Người thật')
-    expect(trang.locator('#trang-thai-mo-hinh')).to_have_text('Model nhận diện: sẵn sàng')
+    expect(trang.locator('#trang-thai-mo-hinh')).to_have_text('Nhận diện: sẵn sàng')
+    # luồng theo mặt chạy trong trình duyệt (MediaPipe trong Web Worker), không chờ máy chủ
+    expect(trang.locator('#trang-thai-theo-mat')).to_have_text('Bộ theo mặt: sẵn sàng')
+    expect(trang.locator('#so-do-khung')).to_contain_text('hình/giây')
     expect(trang.locator('#ket-noi')).to_have_text('Đã kết nối thời gian thực')
 
 
 def test_anh_tren_dien_thoai_bi_bao_gia_mao(trang):
-    dang_nhap(trang, 'baove', 'baove123', cho='**/cong.html')
+    dang_nhap(trang, 'baove', 'baove123', cho='**/cong')
     chon_canh(trang, 'gia_mao')
     expect(trang.locator('#loi-chao')).to_have_text('Phát hiện giả mạo: màn hình', timeout=20000)
     expect(trang.locator('.khu-chao')).to_have_class(re.compile('gia-mao'))
@@ -28,7 +31,7 @@ def test_anh_tren_dien_thoai_bi_bao_gia_mao(trang):
 
 
 def test_nguoi_la_vao_hang_cho_va_duoc_duyet(trang):
-    dang_nhap(trang, 'baove', 'baove123', cho='**/cong.html')
+    dang_nhap(trang, 'baove', 'baove123', cho='**/cong')
     expect(trang.locator('#ds-nguoi-la')).to_contain_text('Không có ai đang chờ duyệt.')
     chon_canh(trang, 'nguoi_la')
     muc = trang.locator('.muc-nguoi-la').first
@@ -52,7 +55,7 @@ def test_nguoi_la_vao_hang_cho_va_duoc_duyet(trang):
 def test_quan_tri_dang_ky_nguoi_la_thanh_nhan_vien(trang):
     dang_nhap(trang, 'quantri', 'quantri123')
     trang.get_by_role('link', name='Màn hình cổng').click()
-    trang.wait_for_url('**/cong.html')
+    trang.wait_for_url('**/cong')
     chon_canh(trang, 'dang_ky')                                   # người mới DEMO chưa đăng ký
     muc = trang.locator('.muc-nguoi-la').first
     expect(muc).to_be_visible(timeout=20000)

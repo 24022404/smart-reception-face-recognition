@@ -41,13 +41,13 @@
 .luoi-chup { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
 @media (max-width: 600px) { .bieu-do-gio .cot-bieu-do .so { display: none; } }  /* 24 cột quá hẹp để ghi số; số liệu vẫn có trong aria-label */
 @media (max-width: 760px) { .luoi-chup { grid-template-columns: minmax(0, 1fr); } }
-.cot-camera { display: grid; gap: var(--k-3); }
+.cot-camera { display: grid; gap: var(--k-3); min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .san-khau-chup { position: relative; aspect-ratio: 4 / 3; background: #0c1d33; border-radius: var(--bo-nho); overflow: hidden; }
 .trang-quan-tri .lop-thong-bao { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--k-3);
   background: rgba(12, 29, 51, .82); color: #fff; text-align: center; padding: var(--k-4); }
-.trang-quan-tri .thanh-gia { padding: var(--k-3); border-radius: var(--bo-nho); background: var(--canh-bao-nhat); color: #613400; font-size: var(--c-1); display: grid; gap: var(--k-2); }
+.trang-quan-tri .thanh-gia { grid-template-columns: minmax(0, 1fr); padding: var(--k-3); border-radius: var(--bo-nho); background: var(--canh-bao-nhat); color: #613400; font-size: var(--c-1); display: grid; gap: var(--k-2); }
 .trang-quan-tri .hang-dieu-khien { display: flex; align-items: center; gap: var(--k-2); flex-wrap: wrap; }
-.trang-quan-tri .hang-dieu-khien select { width: auto; flex: 1 1 200px; min-height: 34px; font-size: var(--c-1); }
+.trang-quan-tri .hang-dieu-khien select { width: auto; min-width: 0; max-width: 100%; flex: 1 1 200px; min-height: 34px; font-size: var(--c-1); }
 .cot-goc { display: grid; gap: var(--k-3); }
 .huong-dan { font-size: var(--c-3); font-weight: 600; }
 .ds-goc { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--k-2); }

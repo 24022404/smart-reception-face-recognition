@@ -142,7 +142,10 @@ export class Camera {
     const c = document.createElement('canvas');
     c.width = Math.round(w * tl);
     c.height = Math.round(h * tl);
-    c.getContext('2d').drawImage(this.video, 0, 0, c.width, c.height);
+    // Camera giả: chụp thẳng từ khung đang dựng. Khung đầu của captureStream có thể chưa tới thẻ video
+    // ngay lúc vừa mở (hình trống), làm lần chụp đầu báo "không thấy mặt" dù trên màn hình đã có mặt.
+    if (this.gia) this.gia.ve();
+    c.getContext('2d').drawImage(this.gia ? this.gia.canvas : this.video, 0, 0, c.width, c.height);
     const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', chatLuong));
     return blob ? { blob, w: c.width, h: c.height } : null;
   }

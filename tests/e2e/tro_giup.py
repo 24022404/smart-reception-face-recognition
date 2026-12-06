@@ -1,8 +1,8 @@
 """Thao tác dùng chung cho các test end-to-end."""
 
 
-def dang_nhap(pg, ten, mat_khau, cho='**/quan-tri.html'):
-    pg.goto('/dang-nhap.html')
+def dang_nhap(pg, ten, mat_khau, cho='**/quan-tri'):
+    pg.goto('/dang-nhap')
     pg.get_by_label('Tên đăng nhập').fill(ten)
     pg.get_by_label('Mật khẩu', exact=True).fill(mat_khau)
     pg.get_by_role('button', name='Đăng nhập', exact=True).click()

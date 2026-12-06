@@ -94,14 +94,14 @@ def test_them_chup_5_goc_sua_tat_xoa_nhan_vien(trang):
 def test_nhat_ky_loc_va_xuat_csv(trang):
     pg = trang
     dang_nhap(pg, 'quantri', 'quantri123')
-    pg.goto('/cong.html')
+    pg.goto('/cong')
     chon_canh(pg, 'nhan_vien')
     expect(pg.locator('#loi-chao')).to_have_text(re.compile('chị Hà!$'), timeout=20000)
     chon_canh(pg, 'gia_mao')
     expect(pg.locator('#loi-chao')).to_have_text('Phát hiện giả mạo: màn hình', timeout=20000)
     chon_canh(pg, 'trong')
 
-    pg.goto('/quan-tri.html#nhat-ky')
+    pg.goto('/quan-tri/nhat-ky')
     bang = pg.locator('#bang-nhat-ky')
     expect(bang).to_contain_text('Lê Thu Hà')
     expect(bang).to_contain_text('Giả mạo')
@@ -193,6 +193,7 @@ def test_sao_luu_xoa_demo_roi_khoi_phuc(trang, tmp_path):
     pg.get_by_role('button', name='Khôi phục').click()
     pg.locator('#hop-xac-nhan').get_by_role('button', name='Khôi phục').click()
     expect(pg.locator('#kq-khoi-phuc')).to_contain_text('Không khôi phục được:')
+    expect(pg.locator('#hop-xac-nhan')).to_be_hidden()
 
     pg.get_by_label('Chọn file .zip sao lưu').set_input_files(ban)
     pg.get_by_role('button', name='Khôi phục').click()
@@ -238,7 +239,7 @@ def test_tong_quan_hien_so_lieu_va_tai_lai(trang):
     dang_nhap(pg, 'quantri', 'quantri123')
     o = pg.locator('#o-so-lieu')
     expect(o).to_contain_text('Nhân viên đang hoạt động')
-    expect(o.locator('.the.so-lieu')).to_have_count(6)
+    expect(o.locator('.the.so-lieu')).to_have_count(7)    # thêm thẻ "Yêu cầu, cảnh báo chờ xử lý" (vòng 2)
     expect(pg.locator('#thiet-bi')).to_contain_text('Model nhận diện: sẵn sàng')
     pg.get_by_role('button', name='Tải lại').click()
     expect(o).to_have_attribute('aria-busy', 'false')

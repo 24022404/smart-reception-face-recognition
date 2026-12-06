@@ -16,9 +16,9 @@ def test_trang_mo_dau_tai_canh_3d_va_nut_mo_cong(trang):
     nut.click()
     expect(pg.get_by_role('button', name='Tiếp tục chuyển động')).to_have_attribute('aria-pressed', 'true')
     pg.locator('.hero').get_by_role('link', name='Mở màn hình cổng').click()
-    pg.wait_for_url(re.compile(r'/dang-nhap\.html\?tiep=(/|%2F)cong\.html'))   # chưa đăng nhập -> trang đăng nhập
+    pg.wait_for_url(re.compile(r'/dang-nhap\?tiep=(/|%2F)cong$'))   # chưa đăng nhập -> trang đăng nhập
     dang_nhap_tai_cho(pg, 'baove', 'baove123')
-    pg.wait_for_url('**/cong.html')
+    pg.wait_for_url('**/cong')
 
 
 def dang_nhap_tai_cho(pg, ten, mk):
@@ -43,7 +43,7 @@ def test_giam_chuyen_dong_dung_anh_tinh_khong_tai_three(trinh_duyet, may_chu):
 @pytest.mark.cho_phep_http('/api/dang_nhap')   # đăng nhập sai có chủ đích -> 401
 def test_dang_nhap_sai_bao_loi_va_hien_mat_khau(trang):
     pg = trang
-    pg.goto('/dang-nhap.html')
+    pg.goto('/dang-nhap')
     pg.get_by_role('button', name='Đăng nhập', exact=True).click()
     expect(pg.locator('#thong-diep')).to_have_text('Nhập đủ tên đăng nhập và mật khẩu.')
     pg.get_by_label('Tên đăng nhập').fill('quantri')
@@ -64,19 +64,19 @@ def test_cookie_phien_httponly_va_dang_xuat(trang):
     assert c['httpOnly'] and c['sameSite'] == 'Strict'
     assert pg.evaluate('document.cookie').find('fg_phien') == -1
     pg.get_by_role('button', name='Đăng xuất').click()
-    pg.wait_for_url('**/dang-nhap.html?da_dang_xuat=1')
+    pg.wait_for_url('**/dang-nhap?da_dang_xuat=1')
     expect(pg.locator('#thong-diep')).to_have_text('Bạn đã đăng xuất.')
-    pg.goto('/quan-tri.html')                                        # phiên đã hủy -> về đăng nhập
-    pg.wait_for_url(re.compile(r'/dang-nhap\.html\?tiep='))
+    pg.goto('/quan-tri')                                        # phiên đã hủy -> về đăng nhập
+    pg.wait_for_url(re.compile(r'/dang-nhap\?tiep='))
     r = pg.request.get('/api/nhan_vien')
     assert r.status == 401
 
 
-@pytest.mark.cho_phep_http('/quan-tri.html', '/api/nhan_vien', '/api/cai_dat', '/api/nguoi_la/1/dang_ky')
+@pytest.mark.cho_phep_http('/quan-tri', '/api/nhan_vien', '/api/cai_dat', '/api/nguoi_la/1/dang_ky')
 def test_bao_ve_bi_chan_o_backend(trang):
     pg = trang
-    dang_nhap(pg, 'baove', 'baove123', cho='**/cong.html')
-    r = pg.goto('/quan-tri.html')
+    dang_nhap(pg, 'baove', 'baove123', cho='**/cong')
+    r = pg.goto('/quan-tri')
     assert r.status == 403
     expect(pg.get_by_role('heading', name='Không đủ quyền')).to_be_visible()
     csrf = pg.request.get('/api/phien/kiem_tra').json()['phien']['csrf']
@@ -88,8 +88,8 @@ def test_bao_ve_bi_chan_o_backend(trang):
     r = pg.request.post('/api/nguoi_la/1/dang_ky', data={'ma_nv': 'X1', 'ho_ten': 'A'},
                         headers={'X-CSRF-Token': csrf, 'Origin': pg.url.split('/quan-tri')[0]})
     assert r.status == 403
-    pg.get_by_role('link', name='Mở màn hình cổng').click()
-    pg.wait_for_url('**/cong.html')
+    pg.get_by_role('link', name='Về màn hình cổng').click()
+    pg.wait_for_url('**/cong')
     expect(pg.locator('#lien-ket-quan-tri')).to_be_hidden()
 
 
@@ -115,6 +115,6 @@ def test_trang_khong_ton_tai_hien_404_tieng_viet(trang):
 
 def test_da_dang_nhap_vao_trang_dang_nhap_tu_chuyen(trang):
     pg = trang
-    dang_nhap(pg, 'baove', 'baove123', cho='**/cong.html')
-    pg.goto('/dang-nhap.html')
-    pg.wait_for_url('**/cong.html')
+    dang_nhap(pg, 'baove', 'baove123', cho='**/cong')
+    pg.goto('/dang-nhap')
+    pg.wait_for_url('**/cong')

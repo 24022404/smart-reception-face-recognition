@@ -103,6 +103,7 @@ export async function gan(goc, ctx) {
     g.globalAlpha = 1;
   }
 
+  let theoMatLoi = false;
   const theoMat = new LuongTheoMat({
     khiVe: veKhung,
     khiTrangThai: (tt, chiTiet) => {
@@ -110,6 +111,8 @@ export async function gan(goc, ctx) {
       const bang = { dang_tai: ['Bộ theo mặt: đang tải…', 'chinh'], san_sang: ['Bộ theo mặt: sẵn sàng', 'tot'], loi: ['Bộ theo mặt: lỗi', 'loi'] };
       e.textContent = bang[tt][0];
       e.className = `nhan-trang-thai ${bang[tt][1]}`;
+      e.title = tt === 'loi' ? chiTiet : '';
+      theoMatLoi = tt === 'loi';
       if (tt === 'loi') {
         thongBao(`${chiTiet} Trong lúc đó dùng nút "Nhập mã nhân viên" hoặc "Gọi bảo vệ".`, 'loi', 0);
       }
@@ -196,10 +199,22 @@ export async function gan(goc, ctx) {
   };
   huyBo.push(() => clearTimeout(henBaoVet));
 
+  // trạng thái model ở máy chủ, hỏi khi (nối lại) kết nối; lần nhận diện kế tiếp sẽ cập nhật tiếp
+  async function kiemTraMoHinh() {
+    try {
+      const { mo_hinh: mh } = await api('/api/cong/trang_thai');
+      if (daHuy) return;
+      if (mh.trang_thai === 'san_sang') hienMoHinh('san_sang');
+      else if (mh.trang_thai === 'loi') hienMoHinh('loi', mh.loi);
+      else hienMoHinh('dang_nap');
+    } catch (e) { /* trạng thái kết nối đã hiện ở chỗ khác */ }
+  }
+
   function hienMoHinh(tt, chiTiet = '') {
     const e = $('trang-thai-mo-hinh');
     const bang = {
       san_sang: ['Nhận diện: sẵn sàng', 'tot'],
+      dang_nap: ['Nhận diện: model đang nạp…', 'chinh'],
       loi: [`Nhận diện: ${chiTiet}`, 'loi'],
       mat_may_chu: [chiTiet, 'loi'],
       loi_khung: [`Lỗi ảnh gửi đi: ${chiTiet}`, 'canh-bao'],
@@ -522,7 +537,20 @@ export async function gan(goc, ctx) {
     } else if (sk.loai === 'khoi_phuc' || sk.loai === 'xin_chao') {
       taiSau(0);
     }
-  }, (tt, giay) => hienTrangThaiKetNoi($('ket-noi'), tt, giay));
+  }, (tt, giay) => {
+    hienTrangThaiKetNoi($('ket-noi'), tt, giay);
+    // Nhận diện tên cần máy chủ; khung bám mặt và camera vẫn chạy trong trình duyệt khi mất máy chủ
+    if (tt === 'mat_ket_noi') hienMoHinh('mat_may_chu', 'Mất kết nối tới máy chủ: chưa nhận diện được tên. Khung bám mặt vẫn chạy.');
+    if (tt === 'da_ket_noi') {
+      kiemTraMoHinh();
+      // bộ theo mặt chưa tải được (máy chủ tắt giữa lúc tải thư viện): tải lại khi có kết nối
+      if (theoMatLoi) {
+        theoMat.dung();
+        theoMat.khoiDong();
+        if (camera && camera.video) theoMat.gan(camera.video);
+      }
+    }
+  });
   huyBo.push(() => kn.dong());
   const khiCoMang = () => kn.noiLaiNgay();
   addEventListener('online', khiCoMang);

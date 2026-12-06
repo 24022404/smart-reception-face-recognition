@@ -3,6 +3,7 @@ không tràn ngang, không cắt chữ, không phần tử bấm được đè l
 kể cả với dữ liệu khắc nghiệt (tên rất dài, hàng chờ rất dài, nhật ký nhiều trang).
 Đặt FACEGREET_LUU_ANH=1 để lưu ảnh chụp từng trang vào docs/anh/."""
 import os
+import re
 import sqlite3
 import sys
 from datetime import datetime, timedelta
@@ -50,12 +51,19 @@ KIEM_TRA_BO_CUC = r'''() => {
   const ds = [...goc.querySelectorAll('a, button, input, select, label, h1, h2, h3, .nhan-trang-thai')]
     .filter(hien).filter((el) => !el.closest('.vung-thong-bao')).filter((el) => !el.closest('.bang-cuon') || el.closest('thead') === null);
   const hop = ds.map((el) => [el, el.getBoundingClientRect()]);
+  // Thanh dính (position: sticky, ví dụ chân hộp thoại có nút) phủ lên nội dung CUỘN được bên dưới là đúng thiết kế:
+  // người dùng cuộn là thấy. Chỉ bỏ qua cặp đó khi phần bị phủ nằm trong vùng thật sự cuộn được.
+  const dinh = (el) => { for (let p = el; p; p = p.parentElement) if (getComputedStyle(p).position === 'sticky') return p; return null; };
+  const cuonDuoc = (el) => { for (let p = el.parentElement; p; p = p.parentElement) {
+    const s = getComputedStyle(p); if (['auto', 'scroll'].includes(s.overflowY) && p.scrollHeight > p.clientHeight + 1) return true; } return false; };
+  const phuKhiCuon = (a, b) => { const d = dinh(a); return d && !d.contains(b) && !dinh(b) && cuonDuoc(b); };
   for (let i = 0; i < hop.length; i++) {
     for (let j = i + 1; j < hop.length; j++) {
       const [a, ra] = hop[i];
       const [b, rb] = hop[j];
       if (a.contains(b) || b.contains(a)) continue;
       if (a.tagName === 'LABEL' && (a.htmlFor === b.id || a.querySelector('input') === b)) continue;
+      if (phuKhiCuon(a, b) || phuKhiCuon(b, a)) continue;
       const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
       const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
       if (w > 2 && h > 2) loi.push(`đè nhau: ${ten(a)} / ${ten(b)}`);
@@ -198,23 +206,23 @@ def test_trang_mo_dau(trang_co, rong):
     kiem(pg, 'trang_chu_anh_tinh', rong)
 
 
-@pytest.mark.cho_phep_http('/khong-co-trang-nay', '/quan-tri.html')
+@pytest.mark.cho_phep_http('/khong-co-trang-nay', '/quan-tri')
 def test_dang_nhap_va_trang_loi(trang_co, rong):
     pg = trang_co
-    pg.goto('/dang-nhap.html')
+    pg.goto('/dang-nhap')
     kiem(pg, 'dang_nhap', rong)
     pg.goto('/khong-co-trang-nay')
     kiem(pg, 'loi_404', rong)
-    pg.goto('/dang-nhap.html')
-    dang_nhap(pg, 'baove', 'baove123', cho='**/cong.html')
-    pg.goto('/quan-tri.html')
+    pg.goto('/dang-nhap')
+    dang_nhap(pg, 'baove', 'baove123', cho='**/cong')
+    pg.goto('/quan-tri')
     kiem(pg, 'loi_403', rong)
 
 
 @pytest.mark.usefixtures('co_nhan_vien_ten_dai')
 def test_man_hinh_cong(trang_co, rong):
     pg = trang_co
-    dang_nhap(pg, 'baove', 'baove123', cho='**/cong.html')
+    dang_nhap(pg, 'baove', 'baove123', cho='**/cong')
     expect(pg.locator('.muc-nguoi-la')).to_have_count(30)
     pg.locator('#chon-canh').select_option('nhan_vien')
     expect(pg.locator('#loi-chao')).to_contain_text('chị Hà', timeout=20000)
@@ -228,7 +236,7 @@ def test_man_hinh_cong(trang_co, rong):
 def test_man_hinh_cong_dang_ky_nguoi_la(trang_co, rong):
     pg = trang_co
     dang_nhap(pg, 'quantri', 'quantri123')
-    pg.goto('/cong.html')
+    pg.goto('/cong')
     pg.locator('.muc-nguoi-la').first.get_by_role('button', name='Đăng ký nhân viên').click()
     expect(pg.locator('#hop-dang-ky')).to_be_visible()
     kiem(pg, 'cong_hop_dang_ky', rong)
@@ -239,7 +247,7 @@ def test_man_hinh_cong_dang_ky_nguoi_la(trang_co, rong):
 def test_quan_tri(trang_co, rong, muc):
     pg = trang_co
     dang_nhap(pg, 'quantri', 'quantri123')
-    pg.goto(f'/quan-tri.html#{muc}')
+    pg.goto(f'/quan-tri/{muc}')
     pg.wait_for_load_state('networkidle')
     if muc == 'nhan-vien':
         expect(pg.locator('#bang-nv')).to_contain_text(TEN_DAI)
@@ -252,7 +260,7 @@ def test_quan_tri(trang_co, rong, muc):
 def test_quan_tri_hop_thoai(trang_co, rong):
     pg = trang_co
     dang_nhap(pg, 'quantri', 'quantri123')
-    pg.goto('/quan-tri.html#nhan-vien')
+    pg.goto('/quan-tri/nhan-vien')
     pg.get_by_role('button', name='Thêm nhân viên').click()
     kiem(pg, 'quan_tri_hop_them', rong)
     pg.locator('#hop-nv').get_by_role('button', name='Hủy').click()
@@ -262,7 +270,7 @@ def test_quan_tri_hop_thoai(trang_co, rong):
     kiem(pg, 'quan_tri_hop_chup', rong)
 
 
-TRANG_BAN_PHIM = [('/dang-nhap.html', None), ('/cong.html', 'baove'), ('/quan-tri.html#nhan-vien', 'quantri'), ('/', None)]
+TRANG_BAN_PHIM = [('/dang-nhap', None), ('/cong', 'baove'), ('/quan-tri/nhan-vien', 'quantri'), ('/', None)]
 
 
 @pytest.mark.parametrize('duong,ai', TRANG_BAN_PHIM, ids=[d for d, _ in TRANG_BAN_PHIM])
@@ -270,7 +278,7 @@ def test_ban_phim_tab_qua_moi_phan_tu_co_vien_tap_trung(trinh_duyet, may_chu, du
     ctx = trinh_duyet.new_context(viewport={'width': 1280, 'height': 800}, base_url=may_chu)
     pg = ctx.new_page()
     if ai:
-        dang_nhap(pg, ai, ai + '123', cho='**/*.html')
+        dang_nhap(pg, ai, ai + '123', cho=re.compile(r'/(cong|quan-tri)$'))
     pg.goto(duong)
     pg.wait_for_load_state('networkidle')
     da_qua = []

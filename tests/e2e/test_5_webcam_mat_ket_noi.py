@@ -42,7 +42,7 @@ def test_webcam_that_duoc_dung_va_chao_dung_nguoi(pw, may_chu, tmp_path):
     pg = ctx.new_page()
     loi = []
     pg.on('console', lambda m: loi.append(m.text) if m.type == 'error' else None)
-    dang_nhap(pg, 'baove', 'baove123', cho='**/cong.html')
+    dang_nhap(pg, 'baove', 'baove123', cho='**/cong')
     expect(pg.locator('#trang-thai-camera')).to_have_text('Webcam đang chạy')
     expect(pg.locator('#thanh-gia')).to_be_hidden()
     expect(pg.locator('#khung-hinh video')).to_be_visible()
@@ -58,7 +58,7 @@ def test_webcam_that_duoc_dung_va_chao_dung_nguoi(pw, may_chu, tmp_path):
 
 def test_khong_co_webcam_tu_dung_camera_gia_va_noi_ro(trang):
     pg = trang                                   # Chromium mặc định không có thiết bị camera
-    dang_nhap(pg, 'baove', 'baove123', cho='**/cong.html')
+    dang_nhap(pg, 'baove', 'baove123', cho='**/cong')
     expect(pg.locator('#trang-thai-camera')).to_have_text('Đang dùng CAMERA GIẢ (DEMO)')
     expect(pg.locator('#thanh-gia')).to_contain_text('CAMERA GIẢ')
     expect(pg.locator('#ly-do-gia')).to_have_text(re.compile('webcam|camera', re.I))
@@ -75,16 +75,20 @@ def test_mat_ket_noi_may_chu_roi_tu_noi_lai(trinh_duyet, tmp_path):
     pg = ctx.new_page()
     ghi = GhiLoi(pg, cho_phep_mat_ket_noi=True)
     try:
-        dang_nhap(pg, 'baove', 'baove123', cho='**/cong.html')
+        dang_nhap(pg, 'baove', 'baove123', cho='**/cong')
         expect(pg.locator('#ket-noi')).to_have_text('Đã kết nối thời gian thực')
+        expect(pg.locator('#trang-thai-theo-mat')).to_have_text('Bộ theo mặt: sẵn sàng', timeout=15000)
         dung_may_chu(tt, log)
         expect(pg.locator('#ket-noi')).to_have_text(re.compile('^Mất kết nối máy chủ'), timeout=15000)
-        expect(pg.locator('#trang-thai-camera')).to_have_text('Mất camera', timeout=15000)
-        expect(pg.locator('#lop-mat-camera')).to_be_visible()
+        # Vòng 2: hình và khung bám mặt chạy trong trình duyệt nên vẫn chạy khi mất máy chủ;
+        # chỉ phần nhận diện tên báo mất kết nối (khi có mặt trong hình, cảnh tổng hợp có mặt sau 1,5 giây).
+        expect(pg.locator('#trang-thai-mo-hinh')).to_have_text(re.compile('^Mất kết nối tới máy chủ'), timeout=15000)
+        expect(pg.locator('#trang-thai-theo-mat')).to_have_text('Bộ theo mặt: sẵn sàng')
+        expect(pg.locator('#trang-thai-camera')).to_have_text('Đang dùng CAMERA GIẢ (DEMO)')
+        expect(pg.locator('#lop-mat-camera')).to_be_hidden()
         tt, _, log = chay_may_chu(thu_muc, cong=cong)          # cùng cổng, cùng dữ liệu
         expect(pg.locator('#ket-noi')).to_have_text('Đã kết nối thời gian thực', timeout=40000)
-        expect(pg.locator('#trang-thai-camera')).to_have_text('Đang dùng CAMERA GIẢ (DEMO)', timeout=15000)
-        expect(pg.locator('#lop-mat-camera')).to_be_hidden()
+        expect(pg.locator('#trang-thai-mo-hinh')).to_have_text('Nhận diện: sẵn sàng', timeout=20000)
     finally:
         ctx.close()
         if tt.poll() is None:
@@ -94,7 +98,7 @@ def test_mat_ket_noi_may_chu_roi_tu_noi_lai(trinh_duyet, tmp_path):
 
 def test_tu_choi_nguoi_la_va_tab_ban_phim(trang):
     pg = trang
-    dang_nhap(pg, 'baove', 'baove123', cho='**/cong.html')
+    dang_nhap(pg, 'baove', 'baove123', cho='**/cong')
     chon_canh(pg, 'nguoi_la')
     muc = pg.locator('.muc-nguoi-la').first
     expect(muc).to_be_visible(timeout=20000)
@@ -103,9 +107,13 @@ def test_tu_choi_nguoi_la_va_tab_ban_phim(trang):
     thong_bao(pg, 'Đã từ chối người lạ #1.')
     expect(pg.locator('#ds-nguoi-la')).to_contain_text('Không có ai đang chờ duyệt.')
     pg.locator('#tab-cho').focus()
+    pg.keyboard.press('ArrowRight')                              # 3 tab: Người lạ, Yêu cầu và cảnh báo, Đã xử lý
+    expect(pg.locator('#tab-yeu-cau')).to_be_focused()
+    expect(pg.locator('#tab-yeu-cau')).to_have_attribute('aria-selected', 'true')
     pg.keyboard.press('ArrowRight')
     expect(pg.locator('#tab-da-xu-ly')).to_be_focused()
     expect(pg.locator('#tab-da-xu-ly')).to_have_attribute('aria-selected', 'true')
     expect(pg.locator('#ds-nguoi-la')).to_contain_text('Đã từ chối')
+    pg.keyboard.press('ArrowLeft')
     pg.keyboard.press('ArrowLeft')
     expect(pg.locator('#tab-cho')).to_have_attribute('aria-selected', 'true')
