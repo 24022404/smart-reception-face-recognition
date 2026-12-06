@@ -106,3 +106,7 @@ Lỗi tìm thấy và đã sửa trong giai đoạn 6:
 
 ### Vòng 2
 Sau khi sửa các mục trên, chạy lại toàn bộ e2e: **68 passed**; test API đã chạy trên bản sao sạch. Vòng rà thứ hai (đọc lại `chay.sh`, `app.py`, đường lỗi của `camera.js`, `chung.js`) không tìm thêm lỗi mới.
+
+## Giai đoạn 8: Đóng gói — XONG
+- Gói `facegreet-hoan-thien.zip` ở thư mục gốc repo, tạo từ đúng các file git đang theo dõi trên nhánh `hoan-thien` + `XOA_TRUOC_KHI_GIAI_NEN.txt`. Không có `.venv`, `__pycache__`, `du_lieu/`, `.db`, `.key`, `.git` (trình tạo gói tự kiểm và dừng nếu gặp). `chay.sh` quyền 755, mọi `.sh`/`.py` dùng LF.
+- Kiểm tra theo H4: `docs/bang_chung/kiem_tra_goi.md` (repo main + .venv và dữ liệu cũ giả lập, giải nén đè, chạy đúng lệnh xóa trong file, `./chay.sh` lần 1 và lần 2, bấm các luồng chính, bỏ qua bước xóa .venv, cổng bận).
