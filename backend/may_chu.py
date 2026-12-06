@@ -279,10 +279,6 @@ def tao_ung_dung(ch: CauHinh = None, nap_mo_hinh=True):
         response.delete_cookie(COOKIE, path='/')
         return {'ok': True}
 
-    @app.get('/api/phien')
-    def lay_phien(nd=Depends(nguoi_dung)):
-        return nd
-
     @app.get('/api/phien/kiem_tra')
     def kiem_tra_phien(request: Request):
         """Công khai: cho trang đăng nhập biết đã đăng nhập chưa mà không sinh lỗi 401."""
@@ -329,10 +325,6 @@ def tao_ung_dung(ch: CauHinh = None, nap_mo_hinh=True):
     @app.post('/api/nhan_vien', status_code=201)
     def tao_nv(vao: VaoNhanVien, nd=Depends(quan_tri)):
         return dv.tao_nhan_vien(vao.model_dump())
-
-    @app.get('/api/nhan_vien/{nid}')
-    def lay_nv(nid: int, nd=Depends(quan_tri)):
-        return dv.lay_nhan_vien(nid)
 
     @app.patch('/api/nhan_vien/{nid}')
     def sua_nv(nid: int, vao: SuaNhanVien, nd=Depends(quan_tri)):

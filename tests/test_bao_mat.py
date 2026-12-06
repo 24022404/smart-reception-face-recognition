@@ -26,7 +26,7 @@ def test_dang_nhap_dung_dat_cookie_httponly(an_danh):
     assert r.json()['vai_tro'] == 'quan_tri' and r.json()['csrf']
     cookie = r.headers['set-cookie']
     assert 'fg_phien=' in cookie and 'HttpOnly' in cookie and 'SameSite=strict' in cookie
-    assert an_danh.get('/api/phien').json()['ten_dang_nhap'] == 'quantri'
+    assert an_danh.get('/api/phien/kiem_tra').json()['phien']['ten_dang_nhap'] == 'quantri'
 
 
 def test_dang_nhap_sai(an_danh):
@@ -63,7 +63,7 @@ def test_dang_nhap_dung_xoa_dem_sai(an_danh):
 
 
 def test_chua_dang_nhap_bi_401(an_danh):
-    r = an_danh.get('/api/phien')
+    r = an_danh.get('/api/thong_ke')
     assert r.status_code == 401 and 'đăng nhập' in r.json()['loi']
 
 
@@ -86,10 +86,12 @@ def test_dang_xuat_huy_phien(ung_dung):
     c = dang_nhap(ung_dung, 'baove', 'baove123')
     cookie = c.cookies.get('fg_phien')
     assert c.post('/api/dang_xuat').status_code == 200
-    assert c.get('/api/phien').status_code == 401
+    assert c.get('/api/phien/kiem_tra').json()['phien'] is None
+    assert c.get('/api/nguoi_la').status_code == 401
     # dùng lại cookie cũ cũng không được
     c2 = TestClient(ung_dung, base_url=DIA_CHI, cookies={'fg_phien': cookie})
-    assert c2.get('/api/phien').status_code == 401
+    assert c2.get('/api/phien/kiem_tra').json()['phien'] is None
+    assert c2.get('/api/nguoi_la').status_code == 401
 
 
 def test_tieu_de_bao_mat(an_danh):

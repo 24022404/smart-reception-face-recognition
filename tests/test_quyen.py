@@ -2,7 +2,7 @@
 import pytest
 
 CHI_QUAN_TRI = [
-    ('get', '/api/nhan_vien'), ('post', '/api/nhan_vien'), ('get', '/api/nhan_vien/1'), ('patch', '/api/nhan_vien/1'),
+    ('get', '/api/nhan_vien'), ('post', '/api/nhan_vien'), ('patch', '/api/nhan_vien/1'),
     ('delete', '/api/nhan_vien/1'), ('get', '/api/nhan_vien/1/anh'), ('put', '/api/nhan_vien/1/khuon_mat/thang'),
     ('delete', '/api/nhan_vien/1/khuon_mat/thang'), ('delete', '/api/du_lieu_demo'), ('get', '/api/ra_vao'),
     ('get', '/api/ra_vao.csv'), ('get', '/api/thong_ke'), ('get', '/api/cai_dat'), ('patch', '/api/cai_dat'),
@@ -10,7 +10,7 @@ CHI_QUAN_TRI = [
 ]
 CA_HAI = [('post', '/api/cong/khung'), ('get', '/api/cong/trang_thai'), ('get', '/api/nguoi_la'),
           ('get', '/api/nguoi_la/1/anh'), ('post', '/api/nguoi_la/1/cho_vao'), ('post', '/api/nguoi_la/1/tu_choi'),
-          ('get', '/api/camera_gia'), ('get', '/api/camera_gia/nhan_vien/0'), ('get', '/api/phien'),
+          ('get', '/api/camera_gia'), ('get', '/api/camera_gia/nhan_vien/0'),
           ('post', '/api/dang_xuat')]
 
 

@@ -280,6 +280,8 @@ function chonTab(tab) {
   tabHienTai = tab;
   $('tab-cho').setAttribute('aria-selected', String(tab === 'cho_duyet'));
   $('tab-da-xu-ly').setAttribute('aria-selected', String(tab !== 'cho_duyet'));
+  $('tab-cho').tabIndex = tab === 'cho_duyet' ? 0 : -1;          // chỉ tab đang chọn nằm trong thứ tự Tab
+  $('tab-da-xu-ly').tabIndex = tab === 'cho_duyet' ? -1 : 0;
   $('ds-nguoi-la').setAttribute('aria-labelledby', tab === 'cho_duyet' ? 'tab-cho' : 'tab-da-xu-ly');
   taiHangCho();
 }

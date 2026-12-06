@@ -8,7 +8,7 @@ import pytest
 from playwright.sync_api import expect
 
 from .conftest import GOC, chay_may_chu
-from .tro_giup import dang_nhap
+from .tro_giup import chon_canh, dang_nhap, thong_bao
 
 sys.path.insert(0, str(GOC))
 from backend import camera_gia  # noqa: E402
@@ -49,6 +49,11 @@ def test_webcam_that_duoc_dung_va_chao_dung_nguoi(pw, may_chu, tmp_path):
     expect(pg.locator('#thanh-gia')).to_be_hidden()
     expect(pg.locator('#khung-hinh video')).to_be_visible()
     expect(pg.locator('#loi-chao')).to_have_text(re.compile('chị Hà!$'), timeout=30000)
+    pg.get_by_role('button', name='Dùng camera giả').click()
+    expect(pg.locator('#trang-thai-camera')).to_have_text('Đang dùng CAMERA GIẢ (DEMO)')
+    expect(pg.locator('#ly-do-gia')).to_contain_text('Bạn đã chọn dùng camera giả.')
+    pg.get_by_role('button', name='Thử lại webcam').click()
+    expect(pg.locator('#trang-thai-camera')).to_have_text('Webcam đang chạy')
     b.close()
     assert not loi, loi
 
@@ -90,3 +95,22 @@ def test_mat_ket_noi_may_chu_roi_tu_noi_lai(trinh_duyet, tmp_path):
         tt.wait(10)
         log.close()
     assert not ghi.loi, ghi.loi
+
+
+def test_tu_choi_nguoi_la_va_tab_ban_phim(trang):
+    pg = trang
+    dang_nhap(pg, 'baove', 'baove123', cho='**/cong.html')
+    chon_canh(pg, 'nguoi_la')
+    muc = pg.locator('.muc-nguoi-la').first
+    expect(muc).to_be_visible(timeout=20000)
+    chon_canh(pg, 'trong')
+    muc.get_by_role('button', name='Từ chối').click()
+    thong_bao(pg, 'Đã từ chối người lạ #1.')
+    expect(pg.locator('#ds-nguoi-la')).to_contain_text('Không có ai đang chờ duyệt.')
+    pg.locator('#tab-cho').focus()
+    pg.keyboard.press('ArrowRight')
+    expect(pg.locator('#tab-da-xu-ly')).to_be_focused()
+    expect(pg.locator('#tab-da-xu-ly')).to_have_attribute('aria-selected', 'true')
+    expect(pg.locator('#ds-nguoi-la')).to_contain_text('Đã từ chối')
+    pg.keyboard.press('ArrowLeft')
+    expect(pg.locator('#tab-cho')).to_have_attribute('aria-selected', 'true')

@@ -20,7 +20,8 @@ def test_them_sua_xoa(quan_tri):
     assert quan_tri.get('/api/nhan_vien?tim=mai anh').json()['muc'][0]['id'] == nv['id']
     assert quan_tri.get('/api/nhan_vien?tim=khong-ai').json()['muc'] == []
     assert quan_tri.delete(f'/api/nhan_vien/{nv["id"]}').status_code == 200
-    r = quan_tri.get(f'/api/nhan_vien/{nv["id"]}')
+    assert nv['id'] not in [n['id'] for n in quan_tri.get('/api/nhan_vien').json()['muc']]
+    r = quan_tri.patch(f'/api/nhan_vien/{nv["id"]}', json={'ho_ten': 'Không còn'})
     assert r.status_code == 404 and 'Không tìm thấy nhân viên' in r.json()['loi']
 
 
@@ -52,7 +53,9 @@ def test_sua_rong_va_id_sai(quan_tri):
     nv = quan_tri.post('/api/nhan_vien', json=NV).json()
     assert quan_tri.patch(f'/api/nhan_vien/{nv["id"]}', json={}).status_code == 422
     assert quan_tri.patch('/api/nhan_vien/9999', json={'ho_ten': 'B'}).status_code == 404
-    assert quan_tri.get('/api/nhan_vien/abc').status_code == 422
+    assert quan_tri.patch('/api/nhan_vien/abc', json={'ho_ten': 'B'}).status_code == 422
+    r = quan_tri.get('/api/khong_ton_tai')
+    assert r.status_code == 404 and r.headers['content-type'].startswith('application/json'), r.text
 
 
 def test_dang_ky_du_5_goc_roi_duoc_nhan_ra(quan_tri):

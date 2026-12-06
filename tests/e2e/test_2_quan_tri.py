@@ -204,3 +204,42 @@ def test_sao_luu_xoa_demo_roi_khoi_phuc(trang, tmp_path):
     expect(pg.locator('#bang-nv')).to_contain_text('DEMO-03')
     # tài khoản không nằm trong bản sao lưu: phiên đăng nhập hiện tại vẫn dùng được
     expect(pg.locator('#nguoi-dung')).to_contain_text('Quản trị (DEMO)')
+
+
+@pytest.mark.cho_phep_http('/khuon_mat/thang')   # chụp nhầm người có chủ đích -> 422
+def test_xoa_mot_goc_chup_nham_nguoi_bi_tu_choi_roi_chup_lai(trang):
+    pg = trang
+    dang_nhap(pg, 'quantri', 'quantri123')
+    mo_muc(pg, 'Nhân viên')
+    dong = dong_nv(pg, 'DEMO-01')
+    expect(dong).to_contain_text('5/5')
+    dong.get_by_role('button', name='Chụp ảnh').click()
+    chup = pg.locator('#hop-chup')
+    expect(pg.locator('#trang-thai-chup')).to_have_text('Đang dùng CAMERA GIẢ (DEMO)')
+    chup.get_by_role('button', name='Xóa ảnh góc Nhìn thẳng').click()
+    thong_bao(pg, 'Đã xóa ảnh góc "Nhìn thẳng".')
+    expect(pg.locator('#huong-dan-goc')).to_contain_text('(4/5 góc đã chụp)')
+    pg.get_by_label('Cảnh mẫu').select_option('dang_ky')          # người khác đứng trước camera
+    pg.wait_for_timeout(600)
+    pg.locator('#nut-chup').click()
+    expect(pg.locator('#kq-chup')).to_contain_text('Góc "Nhìn thẳng":', timeout=15000)
+    expect(pg.locator('#kq-chup')).to_have_class(re.compile('loi'))
+    expect(pg.locator('#huong-dan-goc')).to_contain_text('(4/5 góc đã chụp)')
+    pg.get_by_label('Cảnh mẫu').select_option('nhan_vien')        # đúng người: khung trống 1 giây rồi bước lại gần
+    pg.wait_for_timeout(2600)
+    pg.locator('#nut-chup').click()
+    expect(pg.locator('#kq-chup')).to_contain_text('Đã lưu góc "Nhìn thẳng".', timeout=15000)
+    chup.get_by_role('button', name='Xong').click()
+    expect(dong).to_contain_text('5/5')
+
+
+def test_tong_quan_hien_so_lieu_va_tai_lai(trang):
+    pg = trang
+    dang_nhap(pg, 'quantri', 'quantri123')
+    o = pg.locator('#o-so-lieu')
+    expect(o).to_contain_text('Nhân viên đang hoạt động')
+    expect(o.locator('.the.so-lieu')).to_have_count(6)
+    expect(pg.locator('#thiet-bi')).to_contain_text('Model nhận diện: sẵn sàng')
+    pg.get_by_role('button', name='Tải lại').click()
+    expect(o).to_have_attribute('aria-busy', 'false')
+    expect(pg.get_by_role('img', name=re.compile('^Lượt nhân viên đến 7 ngày gần nhất'))).to_be_visible()

@@ -29,7 +29,7 @@ def test_sao_luu_roi_khoi_phuc(ung_dung_demo, quan_tri):
     assert ma == ['DEMO-01', 'DEMO-02', 'DEMO-03']
     assert ung_dung_demo.state.dv.cai_dat()['nguong_nhan_dien'] == 0.57
     # phiên đăng nhập hiện tại vẫn còn, bộ nhớ đệm khuôn mặt đã nạp lại
-    assert quan_tri.get('/api/phien').status_code == 200
+    assert quan_tri.get('/api/phien/kiem_tra').json()['phien']['ten_dang_nhap'] == 'quantri'
     assert ung_dung_demo.state.dv._mat_ma_tran.shape[0] == 15
     # bản trước khi khôi phục được giữ lại
     assert list(ung_dung_demo.state.ch.thu_muc_sao_luu_tu_dong.glob('truoc_khoi_phuc_*.db'))

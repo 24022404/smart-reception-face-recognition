@@ -79,7 +79,7 @@ def test_bao_ve_bi_chan_o_backend(trang):
     r = pg.goto('/quan-tri.html')
     assert r.status == 403
     expect(pg.get_by_role('heading', name='Không đủ quyền')).to_be_visible()
-    csrf = pg.request.get('/api/phien').json()['csrf']
+    csrf = pg.request.get('/api/phien/kiem_tra').json()['phien']['csrf']
     # gọi thẳng API (bỏ qua giao diện): backend vẫn từ chối
     assert pg.request.get('/api/nhan_vien').status == 403
     r = pg.request.patch('/api/cai_dat', data={'nguong_nhan_dien': 0.4},
@@ -102,3 +102,19 @@ def test_thieu_csrf_bi_tu_choi(trang):
     assert r.status == 403 and 'CSRF' in r.json()['loi']
     thong_bao_khong_co = pg.locator('.thong-bao.loi')
     expect(thong_bao_khong_co).to_have_count(0)
+
+
+@pytest.mark.cho_phep_http('/khong-co-trang-nay')
+def test_trang_khong_ton_tai_hien_404_tieng_viet(trang):
+    pg = trang
+    r = pg.goto('/khong-co-trang-nay')
+    assert r.status == 404
+    pg.get_by_role('link', name='Về trang chủ').click()
+    pg.wait_for_url(re.compile(r'/$'))
+
+
+def test_da_dang_nhap_vao_trang_dang_nhap_tu_chuyen(trang):
+    pg = trang
+    dang_nhap(pg, 'baove', 'baove123', cho='**/cong.html')
+    pg.goto('/dang-nhap.html')
+    pg.wait_for_url('**/cong.html')
