@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trợ lý trực cổng</title><link rel="stylesheet" href="style.css"><script src="tu_dien.js"></script><script src="giao_dien.js"></script></head>
+<body>
+<div id="khung_app" class="ung_dung" hidden>
+  <header class="dau"><a class="hieu" href="./"><b></b>Trợ lý trực cổng</a><nav id="menu" aria-label="Mục chính"></nav>
+    <div class="dau_phai"><a class="nut" href="cong.html?diem=1" target="_blank" title="Màn hình đặt tại cổng"><i data-i="man"></i><span>Màn hình cổng</span></a><button id="nut_khan" class="khan_nut"></button>
+    <span class="nguoi_dung"><span id="ten_vai"></span><span id="ket_noi" class="nhan n-thap">Đã kết nối</span></span><button id="thoat" title="Đăng xuất"><i data-i="thoat"></i><span>Đăng xuất</span></button></div></header>
+  <div id="mat_kn" class="mat_kn" hidden>Mất kết nối tới máy chủ. Số liệu đang hiển thị có thể đã cũ, đang thử kết nối lại.</div><div id="khan" class="khan" hidden>Đang khẩn cấp: ưu tiên sơ tán, không giữ người ở cổng</div>
+  <div class="noi_dung"><main id="chinh"></main></div>
+</div>
+<div id="man_vao"></div>
+<dialog id="hop"></dialog>
+<script src="chung.js"></script><script src="hinh.js"></script><script src="quantri.js"></script>
+</body></html>

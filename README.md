@@ -1,156 +1,105 @@
-# FaceGreet — Lễ tân thông minh cho văn phòng
+# Trợ lý trực cổng khu đô thị
 
-Bài cuối kỳ môn **Thực tập doanh nghiệp** — Nguyễn Đức Minh (MSV 24022404).
-Đề bài: *"Nhận diện khuôn mặt qua camera và chào hỏi được tên"*.
+Bài cuối kỳ môn Thực tập doanh nghiệp: **nhận diện khuôn mặt qua camera và chào hỏi được tên**.
+Phạm vi mở rộng tham khảo đề SC-20 (giám sát ra vào và kiểm soát cửa).
 
-Phần mềm đặt ở cửa ra vào văn phòng: camera nhìn thấy ai thì màn hình chào người đó bằng tên,
-đồng thời ghi lại giờ đến. Người lạ được chụp lại để lễ tân xem và đăng ký nếu cần.
+## Trang web
+Mở http://127.0.0.1:8000 sẽ vào trang chủ giới thiệu. Từ đó mở màn hình cổng hoặc đăng nhập trang quản lý (`quantri.html`).
 
-## Tính năng
+Trang quản lý có menu đặt ở cạnh trái với 4 mục (mục con hiện ngay bên dưới; trên điện thoại menu chuyển lên trên):
 
-**Màn hình chào** (`index.html`, để ở cửa)
-- Khung bám theo khuôn mặt, chào "Chào buổi sáng, Anh Minh" kèm phòng ban, hoặc "Khách · đơn vị".
-- Nhân viên đã nghỉ việc hoặc khách đã hết hạn thì không chào, được coi như người lạ.
-- **Chống giả mạo:** giơ ảnh in hoặc màn hình điện thoại lên camera thì không chào, ghi nhật ký "nghi giả mạo" kèm ảnh chụp.
-- Không có ai trước camera 10 giây thì chuyển sang **màn hình chờ** (đồng hồ lớn, tên và logo công ty). Có nút toàn màn hình.
-- Nút **Show stats** hiện thông số: thời gian xử lý, chất lượng mặt, bản đồ khuôn mặt, khoảng cách tới ngưỡng.
+| Mục | Bên trong |
+|---|---|
+| Trực cổng | hai camera nhận diện, người vừa vào |
+| Cư dân và khách | hồ sơ đã đăng ký, vé khách QR |
+| Nhật ký | lượt vào, báo cáo, thử sự cố |
+| Cài đặt | giao diện (ngôn ngữ, chế độ, màu), hệ thống |
 
-**Trang quản lý** (`admin.html`, phải đăng nhập)
-- Tổng quan hôm nay: ai đã đến hoặc chưa đến, số khách, số người lạ, biểu đồ lượt theo giờ.
-- Danh bạ nhân viên và khách: thêm người, xem hồ sơ, xem, thêm hoặc xóa từng ảnh khuôn mặt.
-- **Chụp có hướng dẫn:** tự chụp 5 góc mặt (thẳng, hai bên, ngẩng, cúi) khi mặt đúng tư thế.
-- Ảnh mờ, quá tối, quá chói hoặc mặt quá nhỏ thì không lưu. Mặt đã giống một người có sẵn thì hỏi lại trước khi tạo
-  người mới. Ảnh của người khác không thể thêm nhầm vào hồ sơ của một người.
-- Nhật ký ra vào: lọc theo ngày hoặc loại người, tải về file CSV mở bằng Excel.
-- Ảnh người lạ: xem, xóa, hoặc đăng ký thành người mới từ chính ảnh đó.
-- **Sao lưu / khôi phục:** tải toàn bộ dữ liệu về 1 file .zip, nạp lại được trên máy khác.
-- Cài đặt: giao diện sáng/tối, tiếng Anh/tiếng Việt, tên và logo công ty, màn hình chờ, chống giả mạo, số ngày giữ ảnh người lạ, lời chào, đổi mật khẩu.
+Bảo vệ chỉ thấy phần được phép; mục Cài đặt có ổ khóa và không bấm được.
 
-## Cách hoạt động
-
-```
-Camera ──► server (app.py) ──► video ──► trình duyệt
-                                         │  MediaPipe tìm VỊ TRÍ mặt khoảng 30 lần/giây, vẽ khung mượt
-                ◄── vị trí các mặt ──────┘  (gửi lên 5 lần/giây)
-  server: MiniFASNet chấm "mặt thật hay ảnh giả" (~25 ms) ─► YuNet tìm và căn chỉnh mặt trong vùng cắt (~15 ms)
-  ─► ArcFace tạo vector 512 số (~80 ms) ─► so với mọi vector đã đăng ký (~5 ms cho 5.000 người × 5 ảnh)
-  ─► nhỏ hơn ngưỡng 0.55 thì là người đó
-```
-
-- **Model:** ArcFace (thư viện `deepface`). Không tự huấn luyện, chỉ dùng model có sẵn.
-- **Ngưỡng 0.55** (khoảng cách cosin): chọn bằng thực nghiệm trên LFW trong notebook `02_test_nhan_dien`.
-- Mỗi người đăng ký **nhiều ảnh**. Vector chỉ được tính **một lần** lúc đăng ký rồi lưu lại.
-- Nếu trình duyệt không chạy được MediaPipe, server tự tìm mặt (YuNet, rồi Haar, rồi RetinaFace).
-- Lúc **đăng ký** vẫn dùng RetinaFace (chậm hơn nhưng chính xác hơn, chỉ chạy 1 lần). Lúc **nhận diện liên tục** dùng YuNet:
-  tổng thời gian 1 lần nhận diện giảm từ ~2 giây xuống ~0,15 giây. Trên cùng một ảnh, vector tạo từ hai cách
-  chỉ lệch nhau khoảng 0,05–0,06 (rất nhỏ so với ngưỡng 0,55), nên ảnh đã đăng ký vẫn dùng được.
-
-## Cài đặt (Windows)
-
-Cần **Python 3.10–3.12** và một webcam.
-
-```powershell
-cd PhanLamViec
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-```
+Cài đặt giao diện: tiếng Việt hoặc tiếng Anh; sáng, tối hoặc trung tính; ba màu. Lựa chọn lưu trong trình duyệt. Bản tiếng Anh chỉ đổi chữ trên trang (từ điển ở `web/tu_dien.js`); file tải về (CSV, biên bản), câu trả lời của AI và dữ liệu tự nhập vẫn là tiếng Việt, ô gõ cho trợ lý chỉ hiểu tiếng Việt. Hiệu ứng chuyển mục cần Chrome hoặc Edge bản mới.
 
 ## Chạy
-
-```powershell
-cd PhanLamViec
-.venv\Scripts\activate
-python app.py
+```bash
+bash chay.sh
 ```
+Cần Python 3.11. Lần đầu cài thư viện và tải model nên lâu. Trình duyệt tự mở http://127.0.0.1:8000.
+Dừng bằng `Ctrl + C`.
 
-Server chạy bằng `waitress` (ổn định khi chạy cả ngày); nếu chưa cài thì tự dùng server thử nghiệm của Flask.
-
-Mở trình duyệt:
-- Màn hình chào: http://localhost:5000
-- Trang quản lý: http://localhost:5000/admin.html. Lần đầu chạy, trang này yêu cầu **đặt mật khẩu**.
-
-Lần chạy đầu tiên cần mạng để tải model ArcFace, RetinaFace và MiniFASNet (khoảng vài trăm MB, `deepface` tự lưu vào
-`C:\Users\<tên>\.deepface`). Từ lần sau **không cần mạng**: MediaPipe và phông chữ đã có sẵn trong thư mục `thu_vien/`.
-
-## Cách dùng nhanh
-
-1. Vào **Manage → Add person**, nhập họ tên, mã nhân viên hoặc đơn vị (với khách), đánh dấu ô **đồng ý**.
-2. Đứng trước camera, bấm chụp. Nên chụp thêm 3–5 ảnh: nhìn thẳng, hơi nghiêng, đeo kính hoặc không.
-3. Quay lại màn hình chào, đi qua camera và xem lời chào.
-4. Xem giờ đến ở **Activity**, tải CSV nếu cần.
-
-## Cấu trúc thư mục
-
-```
-PhanLamViec/
-├── app.py              server Flask: camera, các luồng nhận diện, API, đăng nhập
-├── face_core.py        tìm mặt, tạo vector, danh bạ (SQLite), nhật ký, ảnh người lạ, chống giả mạo
-├── sao_luu.py          tạo / đọc file sao lưu .zip
-├── requirements.txt
-├── frontend/           index.html (màn chào), admin.html, login.html, style.css, script.js
-├── thu_vien/           MediaPipe + model tìm mặt + phông Inter (để chạy khi không có mạng)
-│
-│   (các file dưới đây tự sinh khi chạy, KHÔNG đưa lên GitHub)
-├── du_lieu.db          hồ sơ, vector khuôn mặt, nhật ký ra vào
-├── cai_dat.json        mật khẩu (đã mã hóa), ngôn ngữ, lời chào, số ngày giữ ảnh
-├── anh_dang_ky/        ảnh khuôn mặt đã đăng ký
-├── anh_nguoi_la/       ảnh chụp người lạ (tự xóa sau số ngày đã cài)
-├── sao_luu/            bản tự lưu trước mỗi lần khôi phục
-└── face_detection_yunet_2023mar.onnx   model YuNet (tự tải khi cần)
-```
-
-## Dữ liệu cá nhân và quyền riêng tư
-
-Ảnh khuôn mặt là **dữ liệu sinh trắc học**, thuộc nhóm dữ liệu nhạy cảm theo Luật Bảo vệ dữ liệu cá nhân
-số 91/2025/QH15 (hiệu lực từ 01/01/2026). Hệ thống được thiết kế như sau:
-- Chỉ đăng ký khi người đó **đồng ý** (ô "đồng ý" trong form, được lưu lại).
-- Chỉ thu **thông tin tối thiểu**: tên, danh xưng, mã nhân viên, phòng ban hoặc đơn vị. Không có địa chỉ,
-  số điện thoại hay số căn cước.
-- Ảnh người lạ **tự xóa** sau 0/1/7/30/90 ngày (mặc định 7).
-- Trang quản lý có mật khẩu; nhập sai 5 lần trong 10 phút thì máy đó bị khóa đăng nhập 5 phút.
-  Mọi dữ liệu nằm trên máy, không gửi lên mạng.
-- `.gitignore` đã loại toàn bộ ảnh, cơ sở dữ liệu và mật khẩu, nên **không đưa ảnh mặt lên GitHub**.
-
-## Biến môi trường (không bắt buộc)
-
-| Biến | Mặc định | Ý nghĩa |
+## Tài khoản ban đầu
+| Tên đăng nhập | Mật khẩu | Vai trò |
 |---|---|---|
-| `CAMERA_SOURCE` | `0` | `0` là webcam của máy, hoặc một URL luồng video (ví dụ `http://host.docker.internal:8554/...`) |
-| `FILE_DU_LIEU` | `du_lieu.db` | cơ sở dữ liệu |
-| `FILE_CAI_DAT` | `cai_dat.json` | file cài đặt |
-| `THU_MUC_ANH`, `THU_MUC_ANH_LA` | `anh_dang_ky`, `anh_nguoi_la` | nơi lưu ảnh |
-| `FRONTEND_DIR`, `THU_MUC_THU_VIEN` | `frontend`, `thu_vien` | giao diện, thư viện |
-| `FILE_DANH_BA` | `danh_ba.npz` | file của bản cũ, tự chuyển sang SQLite rồi đổi tên thành `.npz.cu` |
+| `admin` | `admin123` | Quản lý an ninh: toàn bộ chức năng |
+| `baove` | `baove123` | Bảo vệ trực: xem camera, lượt vào, vé khách |
 
-## Gặp lỗi?
+Đổi mật khẩu ở **Cài đặt → Hệ thống**. Đổi rồi thì nút đăng nhập nhanh của tài khoản đó biến mất.
 
-| Hiện tượng | Cách xử lý |
+## Màn hình cổng
+- Màn hình cổng: `http://127.0.0.1:8000/cong.html`
+
+Một laptop một webcam: một điểm dùng camera, điểm kia bấm **Dùng video mô phỏng** và chọn file mp4/webm.
+Mở mỗi điểm trong một **cửa sổ** riêng (tab bị ẩn có thể ngừng gửi hình).
+
+## Kịch bản demo
+1. Đăng nhập `admin`, vào **Cư dân và khách**, chụp 5 ảnh của mình.
+2. Mở cổng 1: được chào tên.
+3. Bấm "Dùng video mô phỏng" ở màn hình cổng, chọn video có người lạ: màn hình báo chưa nhận ra, liên hệ bảo vệ.
+4. Cư dân đã đăng ký đứng trước camera: được chào đúng tên và cửa mở.
+5. Tạo **Vé khách**, đưa mã QR (trên điện thoại) vào camera cổng 1: được chào tên.
+6. Giơ ảnh trên điện thoại: kiểm tra chống giả mạo.
+
+Người lạ do bảo vệ tại cổng xử lý: web không tạo vụ việc và không lưu ảnh người lạ.
+
+## Mô phỏng và thống kê
+- Trang **Mô phỏng**: 7 kịch bản (ngày thường, ban đêm, cố mở cửa, khói nhiễu, cháy, mất điện, mất kết nối).
+  Khóa cửa theo luật ưu tiên và liệt kê xung đột; đèn chọn theo tổng chi phí điện, tiện nghi, an toàn (chỉnh được trọng số).
+- **Báo cáo**: lượt vào theo điểm, theo ngày, theo giờ và thời gian xử lý.
+- Trang **Lượt vào** lọc theo tên, điểm, loại và tải file CSV. Mất kết nối máy chủ thì trang quản lý hiện cảnh báo và tự nối lại.
+
+## Đối chiếu đề SC-20
+| Yêu cầu | Trạng thái |
 |---|---|
-| Khung bám mặt chậm hoặc giật | Mở F12 → Console, xem có dòng "Bám mặt bằng MediaPipe" không. Nếu không có, kiểm tra thư mục `thu_vien/` có đủ file chưa. |
-| Terminal báo lỗi YuNet | Thường do đường dẫn có dấu tiếng Việt. Bản hiện tại đã đọc model theo cách khác để tránh lỗi này. Nếu vẫn lỗi, server tự dùng cách dự phòng. |
-| Không có hình | Đóng các ứng dụng khác đang dùng webcam (Zoom, Camera...), hoặc thử `set CAMERA_SOURCE=1`. |
-| Lỗi liên quan đến Keras hoặc TensorFlow | Cài lại: `pip install -r requirements.txt` (cần gói `tf-keras`). |
-| Quên mật khẩu | Tắt server, xóa dòng `mat_khau` trong `cai_dat.json` (hoặc xóa cả file), chạy lại để đặt mật khẩu mới. |
+| Web 2 vai trò, một cổng ra vào mô phỏng | Có |
+| Phân biệt cư dân, khách, người lạ | Có |
+| Từ 2 hành vi bất thường | Không có trên web (chỉ còn trong mô phỏng) |
+| Đề xuất mở cửa, cảnh báo, người duyệt | Không có trên web |
+| Nhật ký ra vào, làm mờ khuôn mặt | Có |
+| Khách mời bằng QR | Có |
+| Rủi ro theo giờ và khu | Không có trên web |
+| Dự phòng khi nhận diện thất bại | Có: vé QR, bảo vệ tại cổng |
+| Thống kê lưu lượng, báo cáo sự cố | Có thống kê lưu lượng, không có báo cáo sự cố |
+| Kiểm tra xung đột luật, đa mục tiêu, mô hình số | Có ở mức đơn giản |
+| Deploy lên mạng, Docker | Chưa |
+| Công nghệ gợi ý (YOLO, LangGraph, Postgres, React, vector DB) | Không dùng: thay bằng YuNet + model nhận diện tự tinh chỉnh (MobileNetV2), luồng agent viết tay, SQLite, JavaScript thuần |
 
-## Nghiên cứu (thư mục notebook, chạy trên Kaggle)
-
-| Notebook | Nội dung |
+## Cấu trúc
+| File | Việc |
 |---|---|
-| `00_tai_du_lieu` | chuẩn bị LFW (13.233 ảnh, 5.749 người) và CPLFW (6.000 cặp mặt nghiêng) |
-| `01_tao_vector` | tạo vector cho mọi ảnh với ArcFace, SFace, Facenet512, VGG-Face |
-| `02_test_nhan_dien` | thử nghiệm "đây là ai?": nhận đúng, gọi sai tên, nhận nhầm người lạ; chọn ngưỡng |
+| `backend/face_core.py` | Tìm mặt, tạo vector, danh sách người. Model mặc định: `model_tinh_chinh.onnx` (notebook 01), đặt `MO_HINH=arcface` để dùng bản cũ |
+| `backend/model_tinh_chinh.onnx` | Model MobileNetV2 đã tinh chỉnh cho ảnh tối / mờ / nhỏ (xem notebook 01). Ngưỡng nằm ở `NGUONG_THEO_MO_HINH` trong `face_core.py` |
+| `backend/theo_doi.py` | Xét nhiều khung hình rồi mới kết luận |
+
+Mỗi khung hình: luồng nhanh chỉ tìm vị trí mặt (YuNet, vài chục ms) để ô vuông bám theo; luồng nền nhận ra tên và quyết định chào. Đăng ký người cũng dùng YuNet nên mất khoảng 0,1 giây mỗi ảnh.
+
+| `backend/dich_vu.py` | Cổng ra vào, cửa, vé khách (phần vụ việc đang tắt) |
+| `backend/mo_hinh.py` | Mô hình số: luật khóa cửa, đèn, kịch bản sự cố |
+| `backend/agent.py` | Đánh giá mức độ, đề xuất, hiểu câu trả lời |
+| `backend/kho.py` | Cơ sở dữ liệu SQLite |
+| `backend/ma_hoa.py` | Mã hóa dữ liệu khuôn mặt |
+| `backend/may_chu.py` | API, đăng nhập |
+| `web/` | Giao diện (HTML, CSS, JavaScript) |
+
+Kiểm tra quy tắc: `.venv/Scripts/python tests/kiem_thu.py` (không đo độ chính xác nhận diện).
+
+## Dữ liệu và quyền riêng tư
+- Dữ liệu ở `du_lieu/`, khóa mã hóa ở `khoa_du_lieu.key`. **Mất file khóa thì mất dữ liệu khuôn mặt.** Cả hai không đưa lên GitHub.
+- Mã hóa chỉ bảo vệ khi riêng thư mục dữ liệu bị chép đi; ai lấy được cả máy vẫn đọc được.
+- Cơ sở dữ liệu không mã hóa họ tên và thông tin hồ sơ.
+- Chỉ đăng ký người đã đồng ý.
 
 ## Hạn chế
-
-- Ảnh webcam thật chỉ có 2 người. LFW và CPLFW là ảnh người nổi tiếng, khác điều kiện ánh sáng của webcam.
-- Chống giả mạo dùng model MiniFASNet có sẵn: thường chặn được ảnh in và màn hình điện thoại, nhưng không chống được mặt nạ 3D
-  hay video chất lượng cao. Phòng quá tối có thể khiến mặt thật bị từ chối (tắt được trong Cài đặt).
-- Một máy chủ cho một camera. Chưa đóng gói Docker.
-
-## Giấy phép thư viện bên thứ ba
-
-- MediaPipe Tasks Vision và model BlazeFace (Google): Apache-2.0
-- Phông chữ Inter (Rasmus Andersson): SIL Open Font License 1.1 (`thu_vien/fonts/LICENSE-Inter.txt`)
-- deepface (Sefik Ilkin Serengil): MIT
-- Model chống giả mạo MiniFASNet (Minivision, Silent-Face-Anti-Spoofing): Apache-2.0
+- Chạy trên một máy; cửa là mô phỏng, chưa nối khóa thật.
+- Lảng vảng và đi kèm là quy tắc theo thời gian và số khuôn mặt trong một camera, chưa phân tích hành vi hay hướng đi.
+- Cố mở cửa, cháy, mất điện chỉ có trong mô phỏng, chưa nối cảm biến thật. Mô hình số ở mức đơn giản.
+- Vé QR xác nhận người cầm mã, không xác nhận khuôn mặt.
+- Chưa đo độ chính xác trên webcam thật; chống giả mạo chưa được đo.

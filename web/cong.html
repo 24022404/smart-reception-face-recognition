@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Màn hình cổng</title><link rel="stylesheet" href="style.css"><script src="tu_dien.js"></script><script src="giao_dien.js"></script></head>
+<body class="man_cong">
+<div id="khan" class="khan" hidden>Khẩn cấp: vui lòng làm theo hướng dẫn sơ tán</div>
+<header class="thanh"><a class="hieu" href="./" title="Về trang chủ"><b></b><span id="ten">Trợ lý trực cổng</span></a><span class="mo day" id="ngay"></span><span class="dong_ho" id="gio"></span></header>
+<main class="bo_cuc_cong">
+  <div class="khung"><video id="video" class="guong" muted playsinline></video><canvas id="ve"></canvas>
+    <div id="giua" class="giua"><h2>Đang mở camera…</h2><button id="bat" class="chinh to" hidden>Bật camera</button></div></div>
+  <div class="cot_doc ben_cong">
+    <div id="cua" class="cua">Cửa đang đóng</div>
+    <section id="the" class="the_chao" aria-live="polite"><div id="lon" class="lon">Xin mời vào cổng</div><div id="phu" class="mo">Nhìn thẳng vào camera</div></section>
+    <section class="the"><h2>Vừa vào cổng</h2><div id="vua_vao"><p class="mo" style="margin-top:8px">Chưa có ai.</p></div></section>
+    <div class="hang dieu_cong"><button id="tieng" hidden>Bật giọng nói chào</button><button id="tat" hidden>Tắt camera</button><label class="nut">Dùng video mô phỏng<input type="file" id="tep_video" accept="video/*" hidden></label><button id="ve_camera" hidden>Quay lại camera</button></div>
+    <p class="mo">Camera chỉ dùng để kiểm soát ra vào. Không lưu ảnh người chưa đăng ký.</p>
+  </div>
+</main>
+<script src="chung.js"></script><script src="cong.js"></script>
+</body></html>

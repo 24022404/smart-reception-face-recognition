@@ -1,6 +1,11 @@
-deepface
-tf-keras
-flask
-flask-cors
-opencv-contrib-python
-waitress
+deepface==0.0.103
+tensorflow==2.21.0
+tf-keras==2.21.0
+opencv-python==4.14.0.94
+opencv-contrib-python==4.14.0.94
+opencv-contrib-python-headless==4.14.0.94
+fastapi>=0.110,<1
+uvicorn[standard]>=0.29,<1
+werkzeug>=3,<4
+cryptography>=42
+onnxruntime>=1.17
