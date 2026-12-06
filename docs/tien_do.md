@@ -220,3 +220,40 @@ Lỗi tìm thấy và đã sửa:
 | Lỗi trang "Cannot read properties of null (reading 'dung')" khi đổi cảnh camera giả nhanh | e2e bấm liên tục | chặn đua trong `batGia` |
 | Bấm Quay lại trong trình duyệt ở trang quản trị: hộp thoại vẫn mở | e2e ứng dụng một trang | đổi mục thì đóng hộp thoại |
 | Tiêu đề tab trình duyệt hiện "Quản trị" thay vì tên mục | e2e ứng dụng một trang | tiêu đề tính theo mục hiện tại |
+
+## V2 - Giai đoạn 9: Phản biện độc lập — XONG
+
+### Vòng 1: bản sao sạch, làm theo README từng chữ
+- `git clone -b hoan-thien` vào `/tmp/pb2` (không có .venv, không có du_lieu), chạy `./chay.sh`:
+  - Tự chọn Python 3.12.3, cài thư viện, chạy migration `0001` và `0002`, tạo tài khoản và 3 nhân viên DEMO.
+  - In địa chỉ; `GET /api/suc_khoe` trả `"trang_thai":"ok"`.
+  - Log 0 dòng WARNING/ERROR.
+- Bấm thử bằng Chromium (script ngoài repo), không lỗi console, không phản hồi HTTP lỗi:
+  - Trang chủ → "Mở màn hình cổng" → đăng nhập bảo vệ → cổng tự dùng camera giả vì không có webcam.
+  - Cảnh nhân viên: "Chào buổi trưa, chị Hà!", số đo "Video 30 hình/giây · tìm mặt 29 lần/giây".
+  - Cảnh người lạ: hàng chờ có 1.
+  - Đăng xuất → đăng nhập quản trị → đi qua 6 mục quản trị, đúng địa chỉ và tiêu đề.
+
+### 15 chỗ nhiều khả năng vẫn hỏng (vòng 2), đã kiểm tra từng chỗ
+| # | Chỗ nghi hỏng | Kiểm tra | Kết quả |
+|---|---|---|---|
+| 1 | Máy sạch chạy `./chay.sh` lỗi vì file mới (MediaPipe, migration 0002) | bản sao sạch ở trên | Đúng |
+| 2 | Chạy `./chay.sh` lần hai khi lần một còn chạy | chạy lần hai | Bỏ qua bước đã xong, "Cổng 8810 đang bị chương trình khác dùng -> chuyển sang cổng 8811" |
+| 3 | Không có mạng: MediaPipe tự tải wasm hoặc model từ CDN | chặn mọi yêu cầu ra ngoài `127.0.0.1` rồi mở cổng | 0 yêu cầu ra ngoài; "Bộ theo mặt: sẵn sàng" |
+| 4 | Windows khai báo sai kiểu file `.js`/`.mjs`/`.wasm` làm module và wasm bị chặn | đọc mã: `mimetypes.add_type` ghi đè registry; xem header | `text/javascript`, `application/wasm`. Chưa thử được trên Windows thật |
+| 5 | Trình duyệt giữ bản JS/khuôn cũ sau khi nâng cấp từ vòng 1 | xem header | `Cache-Control: no-store` cho JS và khuôn màn hình |
+| 6 | Giải nén đè lên bản vòng 1 còn sót `web/cong.html`, `web/js/cong.js`… | so danh sách file vòng 1 và main với bản này | **Hỏng, đã sửa**: danh sách xóa thiếu 9 file của vòng 1, đã thêm. Để sót cũng không hỏng vì đường dẫn `.html` chuyển 301 |
+| 7 | CSDL tạo bởi vòng 1 không chạy được với bản này | `test_csdl_cua_ban_truoc_duoc_nang_cap` | Thêm bảng mới, giữ dữ liệu |
+| 8 | Chuyển qua lại cổng và quản trị liên tục làm rò camera hoặc Worker | 12 lần tới lui nhanh rồi mở cổng | Không lỗi; Worker bị `terminate`, camera `stop` khi rời màn hình; khung vẫn 30 hình/giây |
+| 9 | Bấm Quay lại sau khi đăng xuất vẫn thấy màn hình cổng | thử | Về `/dang-nhap?tiep=%2Fcong` |
+| 10 | Trình duyệt cũ không có module Worker hoặc WASM | đọc mã | Báo "Bộ theo mặt: lỗi" và chỉ nút "Nhập mã nhân viên", "Gọi bảo vệ". Chưa thử trên Firefox, Safari (môi trường chỉ có Chromium) |
+| 11 | Mất máy chủ làm đứng khung bám mặt | e2e5 | Khung vẫn chạy, chỉ nhận diện báo mất kết nối, tự nối lại |
+| 12 | Tài liệu nói khác mã | đối chiếu README và kiểm kê với mã | **Hỏng, đã sửa**: README ghi so vector trung bình, mã so ảnh gần nhất; kiểm kê ghi "nhập mã kèm ảnh", mã không kèm ảnh. Sửa tài liệu theo mã, ghi giả định 29, 30 |
+| 13 | Màn hình cổng ở 360 px | test_6 | **Hỏng, đã sửa**: đầu trang dính che lời chào, tab bị cắt chữ |
+| 14 | Trang Đánh giá khi thiếu hoặc hỏng file kết quả | `tests/test_danh_gia.py` | "Chưa đo" kèm lệnh chạy; file hỏng báo rõ tên file |
+| 15 | Chống giả mạo yếu với tấn công thật | bài đo mô phỏng | Chỉ chặn khoảng 30 % ảnh mô phỏng: **giới hạn, chưa sửa được** trong phạm vi (cần model tốt hơn hoặc camera có độ sâu). Ghi ở báo cáo |
+
+Sau khi sửa: code chỉ đổi CSS ở bước 13, lần chạy toàn bộ test sau đó: **246 passed** (`docs/bang_chung/pytest_toan_bo.txt`). Các sửa ở 6 và 12 chỉ là tài liệu.
+
+### Vòng 2
+Đọc lại `chay.sh`, `ung-dung.js` (quyền, 403/404), `luong-theo-mat.js` (dừng, khởi động lại), `cong.js` (mất kết nối, lỗi bộ theo mặt), và chạy lại script bấm thử trên bản sao sạch: không tìm thêm lỗi mới.
