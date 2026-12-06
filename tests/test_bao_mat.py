@@ -96,3 +96,9 @@ def test_tieu_de_bao_mat(an_danh):
     r = an_danh.get('/')
     assert "default-src 'self'" in r.headers['content-security-policy']
     assert r.headers['x-frame-options'] == 'DENY'
+
+
+def test_kiem_tra_phien_cong_khai(an_danh, ung_dung):
+    assert an_danh.get('/api/phien/kiem_tra').json() == {'phien': None}
+    c = dang_nhap(ung_dung, 'baove', 'baove123')
+    assert c.get('/api/phien/kiem_tra').json()['phien']['vai_tro'] == 'bao_ve'

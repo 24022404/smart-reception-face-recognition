@@ -282,6 +282,11 @@ def tao_ung_dung(ch: CauHinh = None, nap_mo_hinh=True):
     def lay_phien(nd=Depends(nguoi_dung)):
         return nd
 
+    @app.get('/api/phien/kiem_tra')
+    def kiem_tra_phien(request: Request):
+        """Công khai: cho trang đăng nhập biết đã đăng nhập chưa mà không sinh lỗi 401."""
+        return {'phien': phien.doc_phien(request.cookies.get(COOKIE))}
+
     # ---------------- cổng ----------------
     @app.post('/api/cong/khung')
     async def nhan_khung(request: Request, may: str = 'cong-chinh', nd=Depends(ca_hai)):

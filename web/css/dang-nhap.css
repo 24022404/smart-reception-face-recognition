@@ -1,0 +1,14 @@
+.trang-dang-nhap { min-height: 100dvh; display: grid; place-items: center; padding: var(--k-5) var(--k-4);
+  background: radial-gradient(1200px 500px at 50% -10%, #d7e8fb, transparent 70%), var(--nen); }
+.khung-dang-nhap { width: min(420px, 100%); display: grid; gap: var(--k-5); justify-items: center; }
+.hop-dang-nhap { width: 100%; padding: var(--k-6); display: grid; gap: var(--k-4); }
+.hop-dang-nhap h1 { font-size: var(--c-5); }
+#form-dang-nhap { display: grid; gap: var(--k-4); }
+.o-mat-khau { display: flex; gap: var(--k-2); }
+.goi-y-demo { border-top: 1px solid var(--vien); padding-top: var(--k-4); font-size: var(--c-1); color: var(--chu-phu); }
+.goi-y-demo ul { margin: var(--k-2) 0 0; padding-left: var(--k-5); }
+.goi-y-demo b { color: var(--chu); }
+code { font-size: .95em; background: var(--be-mat-2); padding: 1px 5px; border-radius: 4px; }
+.ve-trang-chu { font-size: var(--c-2); }
+@media (max-width: 400px) { .hop-dang-nhap { padding: var(--k-5); } }
+.hang-nut { display: flex; gap: var(--k-3); flex-wrap: wrap; }

@@ -1,0 +1,60 @@
+.bo-cuc-cong { display: grid; gap: var(--k-4); padding: var(--k-4); max-width: 1680px; margin: 0 auto;
+  grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1024px) {
+  .bo-cuc-cong { grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr); grid-template-rows: auto 1fr;
+    grid-template-areas: "camera chao" "camera hang"; }
+  .khu-camera { grid-area: camera; }
+  .khu-chao { grid-area: chao; }
+  .khu-hang-cho { grid-area: hang; min-height: 0; }
+}
+.tieu-de-nho { font-size: var(--c-3); font-weight: 600; }
+.dong-ho { font-variant-numeric: tabular-nums; font-weight: 600; font-size: var(--c-2); }
+.khu-camera { display: flex; flex-direction: column; min-width: 0; }
+.san-khau { position: relative; aspect-ratio: 4 / 3; background: #0c1d33; margin: 0 auto; border-radius: var(--bo-nho); overflow: hidden;
+  width: min(calc(100% - 2 * var(--k-4)), calc((100dvh - 300px) * 4 / 3)); min-width: min(calc(100% - 2 * var(--k-4)), 280px); }
+.khung-hinh, .khung-hinh video, .khung-hinh canvas { width: 100%; height: 100%; }
+.khung-hinh video, .khung-hinh canvas { object-fit: contain; }
+.lop-ve { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.lop-thong-bao { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--k-3);
+  background: rgba(12, 29, 51, .82); color: #fff; text-align: center; padding: var(--k-5); }
+.chan-camera { display: flex; align-items: center; justify-content: space-between; gap: var(--k-3); flex-wrap: wrap;
+  padding: var(--k-3) var(--k-4) var(--k-4); }
+.thanh-gia { margin: 0 var(--k-4) var(--k-3); padding: var(--k-3); border-radius: var(--bo-nho); background: var(--canh-bao-nhat);
+  color: #613400; font-size: var(--c-1); display: grid; gap: var(--k-2); }
+.khu-camera .the-dau { border-bottom: 0; }
+.hang-dieu-khien { display: flex; align-items: center; gap: var(--k-2); flex-wrap: wrap; }
+.hang-dieu-khien select { width: auto; min-width: 0; max-width: 100%; flex: 1 1 220px; min-height: 34px; font-size: var(--c-1); }
+
+.khu-chao { padding: var(--k-5); display: grid; gap: var(--k-2); align-content: start; min-height: 220px;
+  border-top: 6px solid var(--vien); transition: border-color .2s; }
+.loi-chao { font-size: clamp(1.6rem, 2.6vw, 2.4rem); line-height: 1.25; }
+.chi-tiet-chao { font-size: var(--c-3); }
+.khu-chao.nhan-ra { border-top-color: var(--thanh-cong); }
+.khu-chao.nguoi-la { border-top-color: #d08a1c; }
+.khu-chao.gia-mao { border-top-color: var(--loi); }
+.khu-chao.gia-mao .loi-chao { color: var(--loi); }
+.khu-chao.dang-xac-minh { border-top-color: var(--chinh); }
+
+.khu-hang-cho { display: flex; flex-direction: column; }
+.tab { display: inline-flex; gap: var(--k-1); padding: 3px; background: var(--be-mat-2); border-radius: 10px; }
+.tab button { font: inherit; font-size: var(--c-1); font-weight: 600; border: 0; background: none; color: var(--chu-phu);
+  padding: 6px 12px; border-radius: 8px; cursor: pointer; min-height: 32px; }
+.tab button[aria-selected="true"] { background: var(--be-mat); color: var(--chinh-dam); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
+.so-dem { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--chinh); color: #fff;
+  font-size: 11px; line-height: 18px; text-align: center; }
+.ds-nguoi-la { overflow-y: auto; max-height: 70vh; }
+@media (min-width: 1024px) { .ds-nguoi-la { max-height: none; flex: 1; min-height: 240px; } }
+.muc-nguoi-la { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: var(--k-3); padding: var(--k-4); border-bottom: 1px solid var(--vien); }
+.muc-nguoi-la:last-child { border-bottom: 0; }
+.muc-nguoi-la img, .anh-thay-the { width: 72px; height: 72px; border-radius: var(--bo-nho); object-fit: cover; background: var(--be-mat-2); }
+.anh-thay-the { display: grid; place-items: center; font-size: 11px; color: var(--chu-phu); text-align: center; padding: 4px; }
+.muc-nguoi-la .thong-tin { display: grid; gap: 2px; min-width: 0; }
+.muc-nguoi-la .hanh-dong { grid-column: 1 / -1; display: flex; gap: var(--k-2); flex-wrap: wrap; }
+.ghi-chu-quyen { font-size: var(--c-1); color: var(--chu-phu); width: 100%; }
+.dang-ky-dau { display: flex; gap: var(--k-4); align-items: center; }
+.dang-ky-dau img { width: 96px; height: 96px; object-fit: cover; border-radius: var(--bo-nho); background: var(--be-mat-2); flex: none; }
+@media (max-width: 480px) {
+  .dau-trang { padding: var(--k-3); }
+  .dau-trang .day-phai { margin-left: 0; width: 100%; }
+  .san-khau { width: calc(100% - 2 * var(--k-3)); }
+}

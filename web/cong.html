@@ -1,19 +1,103 @@
 <!doctype html>
 <html lang="vi">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Màn hình cổng</title><link rel="stylesheet" href="style.css"><script src="tu_dien.js"></script><script src="giao_dien.js"></script></head>
-<body class="man_cong">
-<div id="khan" class="khan" hidden>Khẩn cấp: vui lòng làm theo hướng dẫn sơ tán</div>
-<header class="thanh"><a class="hieu" href="./" title="Về trang chủ"><b></b><span id="ten">Trợ lý trực cổng</span></a><span class="mo day" id="ngay"></span><span class="dong_ho" id="gio"></span></header>
-<main class="bo_cuc_cong">
-  <div class="khung"><video id="video" class="guong" muted playsinline></video><canvas id="ve"></canvas>
-    <div id="giua" class="giua"><h2>Đang mở camera…</h2><button id="bat" class="chinh to" hidden>Bật camera</button></div></div>
-  <div class="cot_doc ben_cong">
-    <div id="cua" class="cua">Cửa đang đóng</div>
-    <section id="the" class="the_chao" aria-live="polite"><div id="lon" class="lon">Xin mời vào cổng</div><div id="phu" class="mo">Nhìn thẳng vào camera</div></section>
-    <section class="the"><h2>Vừa vào cổng</h2><div id="vua_vao"><p class="mo" style="margin-top:8px">Chưa có ai.</p></div></section>
-    <div class="hang dieu_cong"><button id="tieng" hidden>Bật giọng nói chào</button><button id="tat" hidden>Tắt camera</button><label class="nut">Dùng video mô phỏng<input type="file" id="tep_video" accept="video/*" hidden></label><button id="ve_camera" hidden>Quay lại camera</button></div>
-    <p class="mo">Camera chỉ dùng để kiểm soát ra vào. Không lưu ảnh người chưa đăng ký.</p>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Màn hình cổng · FaceGreet</title>
+<link rel="icon" href="/anh/bieu-tuong.svg" type="image/svg+xml">
+<link rel="preload" href="/font/be-vietnam-pro-vietnamese-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/giao-dien.css">
+<link rel="stylesheet" href="/css/cong.css">
+<script type="module" src="/js/cong.js"></script>
+</head>
+<body>
+<a class="bo-qua" href="#hang-cho">Tới hàng chờ người lạ</a>
+<header class="dau-trang">
+  <a class="thuong-hieu" href="/" id="logo">FaceGreet</a>
+  <span class="nhan-trang-thai chinh khong-cham">Màn hình cổng</span>
+  <div class="day-phai">
+    <time id="dong-ho" class="dong-ho" aria-live="off"></time>
+    <span id="ket-noi" class="nhan-trang-thai">Đang kết nối…</span>
+    <span class="nguoi-dung" id="nguoi-dung"></span>
+    <a class="nut phu nho-gon an" id="lien-ket-quan-tri" href="/quan-tri.html">Trang quản trị</a>
+    <button class="nut phu nho-gon" type="button" id="nut-dang-xuat">Đăng xuất</button>
   </div>
+</header>
+
+<main class="bo-cuc-cong">
+  <section class="the khu-camera" aria-labelledby="tieu-de-camera">
+    <div class="the-dau">
+      <h2 id="tieu-de-camera" class="tieu-de-nho">Camera cổng chính</h2>
+      <span id="trang-thai-camera" class="nhan-trang-thai">Đang mở camera…</span>
+    </div>
+    <div id="thanh-gia" class="thanh-gia an" role="note">
+      <p><span class="demo">CAMERA GIẢ</span> <span id="ly-do-gia"></span> Hình đang phát là khung hình mẫu DEMO dựng từ ảnh mặt tổng hợp (người không có thật).</p>
+      <div class="hang-dieu-khien">
+        <label class="nhan" for="chon-canh">Cảnh mẫu</label>
+        <select id="chon-canh"></select>
+        <button class="nut phu nho-gon" type="button" id="nut-thu-webcam">Thử lại webcam</button>
+      </div>
+    </div>
+    <div class="san-khau" id="san-khau">
+      <div class="khung-hinh" id="khung-hinh"></div>
+      <canvas class="lop-ve" id="lop-ve" aria-hidden="true"></canvas>
+      <div class="lop-thong-bao an" id="lop-mat-camera" role="alert">
+        <p id="chu-mat-camera">Mất tín hiệu camera.</p>
+        <button class="nut" type="button" id="nut-mo-lai-camera">Mở lại camera</button>
+      </div>
+    </div>
+    <div class="chan-camera">
+      <span id="trang-thai-mo-hinh" class="nhan-trang-thai">Model nhận diện: đang kiểm tra…</span>
+      <button class="nut phu nho-gon" type="button" id="nut-dung-gia">Dùng camera giả</button>
+    </div>
+  </section>
+
+  <section class="the khu-chao" aria-labelledby="loi-chao" aria-live="polite">
+    <p class="nho phu" id="nhan-chao">Lời chào</p>
+    <h1 id="loi-chao" class="loi-chao">Xin mời nhìn vào camera</h1>
+    <p id="chi-tiet-chao" class="chi-tiet-chao phu">Hệ thống sẽ chào khi nhận ra bạn.</p>
+    <p id="chong-gia" class="nhan-trang-thai an"></p>
+  </section>
+
+  <section class="the khu-hang-cho" id="hang-cho" aria-labelledby="tieu-de-hang-cho">
+    <div class="the-dau">
+      <h2 id="tieu-de-hang-cho" class="tieu-de-nho">Hàng chờ người lạ</h2>
+      <div class="tab" role="tablist" aria-label="Lọc hàng chờ">
+        <button type="button" role="tab" id="tab-cho" aria-selected="true" aria-controls="ds-nguoi-la">Chờ duyệt <span id="so-cho" class="so-dem">0</span></button>
+        <button type="button" role="tab" id="tab-da-xu-ly" aria-selected="false" aria-controls="ds-nguoi-la">Đã xử lý</button>
+      </div>
+    </div>
+    <div id="ds-nguoi-la" class="ds-nguoi-la" role="tabpanel" aria-labelledby="tab-cho" aria-busy="true">
+      <p class="trong-rong">Đang tải…</p>
+    </div>
+  </section>
 </main>
-<script src="chung.js"></script><script src="cong.js"></script>
-</body></html>
+
+<dialog id="hop-dang-ky" aria-labelledby="tieu-de-dang-ky">
+  <form id="form-dang-ky" method="dialog" novalidate>
+    <div class="hop-dau">
+      <h2 id="tieu-de-dang-ky" class="tieu-de-nho">Đăng ký người lạ thành nhân viên</h2>
+      <button type="button" class="nut phu nho-gon bieu-tuong" data-dong aria-label="Đóng">×</button>
+    </div>
+    <div class="hop-than">
+      <div class="dang-ky-dau">
+        <img id="anh-dang-ky" alt="Ảnh người lạ chụp ở cổng" width="96" height="96">
+        <p class="phu nho">Ảnh chụp ở cổng sẽ dùng làm góc "Nhìn thẳng". Sau đó vào trang quản trị chụp thêm 4 góc để nhận diện tốt hơn.</p>
+      </div>
+      <div class="hang-form">
+        <div class="truong"><label for="dk-ma">Mã nhân viên</label><input id="dk-ma" name="ma_nv" type="text" required maxlength="20"></div>
+        <div class="truong"><label for="dk-ten">Họ tên</label><input id="dk-ten" name="ho_ten" type="text" required maxlength="80"></div>
+        <div class="truong"><label for="dk-xung">Danh xưng</label>
+          <select id="dk-xung" name="danh_xung"></select></div>
+        <div class="truong"><label for="dk-phong">Phòng ban</label><input id="dk-phong" name="phong_ban" type="text" maxlength="60"></div>
+      </div>
+      <p id="loi-dang-ky" class="thong-bao-khung loi an" role="alert"></p>
+    </div>
+    <div class="hop-chan">
+      <button type="button" class="nut phu" data-dong>Hủy</button>
+      <button type="submit" class="nut" id="nut-luu-dang-ky">Đăng ký</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

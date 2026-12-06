@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản trị · FaceGreet</title>
+<link rel="icon" href="/anh/bieu-tuong.svg" type="image/svg+xml">
+<link rel="preload" href="/font/be-vietnam-pro-vietnamese-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/giao-dien.css">
+<link rel="stylesheet" href="/css/quan-tri.css">
+<script type="module" src="/js/quan-tri.js"></script>
+</head>
+<body>
+<a class="bo-qua" href="#noi-dung">Bỏ qua thanh điều hướng</a>
+<header class="dau-trang">
+  <a class="thuong-hieu" href="/" id="logo">FaceGreet</a>
+  <nav class="menu-chinh" aria-label="Các mục quản trị">
+    <a href="#tong-quan" data-muc="tong-quan">Tổng quan</a>
+    <a href="#nhan-vien" data-muc="nhan-vien">Nhân viên</a>
+    <a href="#nhat-ky" data-muc="nhat-ky">Nhật ký</a>
+    <a href="#cai-dat" data-muc="cai-dat">Cài đặt</a>
+    <a href="#sao-luu" data-muc="sao-luu">Sao lưu</a>
+  </nav>
+  <div class="day-phai">
+    <span id="ket-noi" class="nhan-trang-thai">Đang kết nối…</span>
+    <span class="nguoi-dung" id="nguoi-dung"></span>
+    <a class="nut phu nho-gon" href="/cong.html">Màn hình cổng</a>
+    <button class="nut phu nho-gon" type="button" id="nut-dang-xuat">Đăng xuất</button>
+  </div>
+</header>
+
+<main id="noi-dung" class="noi-dung" tabindex="-1">
+  <!-- TỔNG QUAN -->
+  <section id="muc-tong-quan" class="muc" aria-labelledby="h-tong-quan">
+    <div class="dau-muc">
+      <h1 id="h-tong-quan">Tổng quan hôm nay</h1>
+      <button class="nut phu nho-gon" type="button" id="nut-tai-tong-quan">Tải lại</button>
+    </div>
+    <div id="o-so-lieu" class="o-so-lieu" aria-busy="true"></div>
+    <div class="luoi-2">
+      <section class="the">
+        <div class="the-dau"><h2 class="tieu-de-nho">Lượt nhân viên đến, 7 ngày gần nhất</h2></div>
+        <div class="the-than"><div id="bieu-do-ngay" class="bieu-do" role="img"></div></div>
+      </section>
+      <section class="the">
+        <div class="the-dau"><h2 class="tieu-de-nho">Giờ đến hôm nay</h2></div>
+        <div id="gio-den" class="the-than ds-gio-den"></div>
+      </section>
+    </div>
+    <section class="the">
+      <div class="the-dau"><h2 class="tieu-de-nho">Lượt đến theo giờ trong ngày (7 ngày)</h2></div>
+      <div class="the-than"><div id="bieu-do-gio" class="bieu-do bieu-do-gio" role="img"></div></div>
+    </section>
+    <section class="the">
+      <div class="the-dau"><h2 class="tieu-de-nho">Thiết bị</h2></div>
+      <div id="thiet-bi" class="the-than"></div>
+    </section>
+  </section>
+
+  <!-- NHÂN VIÊN -->
+  <section id="muc-nhan-vien" class="muc an" aria-labelledby="h-nhan-vien">
+    <div class="dau-muc">
+      <h1 id="h-nhan-vien">Nhân viên</h1>
+      <div class="hang-nut">
+        <button class="nut nguy nho-gon an" type="button" id="nut-xoa-demo">Xóa dữ liệu DEMO</button>
+        <button class="nut" type="button" id="nut-them-nv">Thêm nhân viên</button>
+      </div>
+    </div>
+    <form id="form-tim-nv" class="thanh-loc" role="search">
+      <div class="truong"><label for="tim-nv">Tìm theo tên, mã hoặc phòng ban</label><input id="tim-nv" type="search" maxlength="80"></div>
+    </form>
+    <div class="the bang-cuon">
+      <table>
+        <caption class="chi-doc-man-hinh">Danh sách nhân viên</caption>
+        <thead><tr><th scope="col">Ảnh</th><th scope="col">Mã</th><th scope="col">Họ tên</th><th scope="col">Phòng ban</th>
+          <th scope="col">Góc đã chụp</th><th scope="col">Hoạt động</th><th scope="col"><span class="chi-doc-man-hinh">Thao tác</span></th></tr></thead>
+        <tbody id="bang-nv"><tr><td colspan="7" class="trong-rong">Đang tải…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- NHẬT KÝ -->
+  <section id="muc-nhat-ky" class="muc an" aria-labelledby="h-nhat-ky">
+    <div class="dau-muc">
+      <h1 id="h-nhat-ky">Nhật ký ra vào</h1>
+      <a class="nut phu" id="nut-xuat-csv" href="/api/ra_vao.csv" download>Xuất CSV</a>
+    </div>
+    <form id="form-loc" class="thanh-loc hang-form" novalidate>
+      <div class="truong"><label for="loc-tu">Từ ngày</label><input id="loc-tu" name="tu" type="date"></div>
+      <div class="truong"><label for="loc-den">Đến ngày</label><input id="loc-den" name="den" type="date"></div>
+      <div class="truong"><label for="loc-loai">Loại</label>
+        <select id="loc-loai" name="loai">
+          <option value="">Tất cả</option><option value="nhan_vien">Nhân viên</option>
+          <option value="khach_duoc_duyet">Khách được duyệt</option><option value="tu_choi">Bị từ chối</option>
+          <option value="gia_mao">Giả mạo</option>
+        </select></div>
+      <div class="truong"><label for="loc-tim">Tên</label><input id="loc-tim" name="tim" type="search" maxlength="80"></div>
+      <div class="hang-nut"><button class="nut" type="submit" id="nut-loc">Lọc</button>
+        <button class="nut phu" type="button" id="nut-xoa-loc">Xóa lọc</button></div>
+    </form>
+    <p id="loi-loc" class="thong-bao-khung loi an" role="alert"></p>
+    <div class="the bang-cuon">
+      <table>
+        <caption class="chi-doc-man-hinh">Nhật ký ra vào</caption>
+        <thead><tr><th scope="col">Thời điểm</th><th scope="col">Loại</th><th scope="col">Tên</th><th scope="col">Độ giống</th>
+          <th scope="col">Người thật</th><th scope="col">Ghi chú</th></tr></thead>
+        <tbody id="bang-nhat-ky"><tr><td colspan="6" class="trong-rong">Đang tải…</td></tr></tbody>
+      </table>
+    </div>
+    <nav class="phan-trang" aria-label="Phân trang nhật ký">
+      <button class="nut phu nho-gon" type="button" id="trang-truoc">Trang trước</button>
+      <span id="so-trang" aria-live="polite"></span>
+      <button class="nut phu nho-gon" type="button" id="trang-sau">Trang sau</button>
+    </nav>
+  </section>
+
+  <!-- CÀI ĐẶT -->
+  <section id="muc-cai-dat" class="muc an" aria-labelledby="h-cai-dat">
+    <div class="dau-muc"><h1 id="h-cai-dat">Cài đặt nhận diện</h1></div>
+    <form id="form-cai-dat" class="the the-than cai-dat" novalidate>
+      <div id="o-cai-dat" class="luoi-cai-dat"></div>
+      <p id="loi-cai-dat" class="thong-bao-khung loi an" role="alert"></p>
+      <div class="hang-nut">
+        <button class="nut" type="submit" id="nut-luu-cai-dat">Lưu cài đặt</button>
+        <button class="nut phu" type="button" id="nut-mac-dinh">Điền giá trị mặc định</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- SAO LƯU -->
+  <section id="muc-sao-luu" class="muc an" aria-labelledby="h-sao-luu">
+    <div class="dau-muc"><h1 id="h-sao-luu">Sao lưu và khôi phục</h1></div>
+    <div class="luoi-2">
+      <section class="the the-than o-sao-luu">
+        <h2 class="tieu-de-nho">Tạo bản sao lưu</h2>
+        <p class="phu">Gồm nhân viên, dữ liệu khuôn mặt (đã mã hóa), nhật ký, người lạ và cài đặt. Không gồm tài khoản đăng nhập và file khóa mã hóa.</p>
+        <p class="thong-bao-khung canh-bao nho">Bản sao lưu chỉ khôi phục được trên máy có cùng file <code>du_lieu/khoa_ma_hoa.key</code>. Hãy cất giữ file khóa đó riêng, an toàn.</p>
+        <div><button class="nut" type="button" id="nut-sao-luu">Tải bản sao lưu (.zip)</button></div>
+      </section>
+      <section class="the the-than o-sao-luu">
+        <h2 class="tieu-de-nho">Khôi phục từ bản sao lưu</h2>
+        <p class="phu">Dữ liệu hiện tại sẽ được thay bằng dữ liệu trong bản sao lưu. Bản hiện tại được tự lưu vào <code>du_lieu/sao_luu_tu_dong</code> trước khi thay.</p>
+        <div class="truong"><label for="file-khoi-phuc">Chọn file .zip sao lưu</label>
+          <input id="file-khoi-phuc" type="file" accept=".zip,application/zip"></div>
+        <div><button class="nut nguy" type="button" id="nut-khoi-phuc" disabled title="Chọn file sao lưu trước">Khôi phục</button></div>
+        <p id="kq-khoi-phuc" class="thong-bao-khung an" role="status"></p>
+      </section>
+    </div>
+  </section>
+</main>
+
+<!-- Hộp thoại thêm / sửa nhân viên -->
+<dialog id="hop-nv" aria-labelledby="tieu-de-hop-nv">
+  <form id="form-nv" method="dialog" novalidate>
+    <div class="hop-dau"><h2 id="tieu-de-hop-nv" class="tieu-de-nho">Thêm nhân viên</h2>
+      <button type="button" class="nut phu nho-gon bieu-tuong" data-dong aria-label="Đóng">×</button></div>
+    <div class="hop-than">
+      <div class="hang-form">
+        <div class="truong"><label for="nv-ma">Mã nhân viên</label><input id="nv-ma" name="ma_nv" type="text" required maxlength="20">
+          <span class="goi-y">Chữ, số và các dấu - _ .</span></div>
+        <div class="truong"><label for="nv-ten">Họ tên</label><input id="nv-ten" name="ho_ten" type="text" required maxlength="80"></div>
+        <div class="truong"><label for="nv-xung">Danh xưng khi chào</label><select id="nv-xung" name="danh_xung"></select>
+          <span class="goi-y">Ví dụ: "Chào buổi sáng, chị Hà!"</span></div>
+        <div class="truong"><label for="nv-phong">Phòng ban</label><input id="nv-phong" name="phong_ban" type="text" maxlength="60"></div>
+      </div>
+      <label class="cong-tac"><input type="checkbox" name="dang_hoat_dong" id="nv-hoat-dong" checked><span class="ray"></span>Đang hoạt động (được nhận diện và chào)</label>
+      <p id="loi-nv" class="thong-bao-khung loi an" role="alert"></p>
+    </div>
+    <div class="hop-chan"><button type="button" class="nut phu" data-dong>Hủy</button>
+      <button type="submit" class="nut" id="nut-luu-nv">Lưu</button></div>
+  </form>
+</dialog>
+
+<!-- Hộp thoại chụp 5 góc -->
+<dialog id="hop-chup" class="rong" aria-labelledby="tieu-de-chup">
+  <div class="hop-dau"><h2 id="tieu-de-chup" class="tieu-de-nho">Chụp khuôn mặt</h2>
+    <button type="button" class="nut phu nho-gon bieu-tuong" data-dong aria-label="Đóng">×</button></div>
+  <div class="hop-than luoi-chup">
+    <div class="cot-camera">
+      <div id="thanh-gia-chup" class="thanh-gia an" role="note">
+        <p><span class="demo">CAMERA GIẢ</span> <span id="ly-do-gia-chup"></span></p>
+        <div class="hang-dieu-khien"><label class="nhan" for="canh-chup">Cảnh mẫu</label><select id="canh-chup"></select></div>
+      </div>
+      <div class="san-khau-chup"><div id="khung-chup" class="khung-hinh"></div>
+        <div class="lop-thong-bao an" id="mat-camera-chup" role="alert"><p id="chu-mat-camera-chup"></p>
+          <button class="nut" type="button" id="nut-mo-lai-chup">Mở lại camera</button></div></div>
+      <p id="trang-thai-chup" class="nhan-trang-thai">Đang mở camera…</p>
+    </div>
+    <div class="cot-goc">
+      <p class="huong-dan" id="huong-dan-goc" aria-live="polite"></p>
+      <ol id="ds-goc" class="ds-goc"></ol>
+      <p id="kq-chup" class="thong-bao-khung an" role="status"></p>
+    </div>
+  </div>
+  <div class="hop-chan"><button type="button" class="nut phu" data-dong>Xong</button>
+    <button type="button" class="nut lon" id="nut-chup">Chụp góc này</button></div>
+</dialog>
+
+<!-- Hộp thoại xác nhận -->
+<dialog id="hop-xac-nhan" aria-labelledby="tieu-de-xac-nhan">
+  <div class="hop-dau"><h2 id="tieu-de-xac-nhan" class="tieu-de-nho">Xác nhận</h2></div>
+  <div class="hop-than"><p id="noi-dung-xac-nhan"></p></div>
+  <div class="hop-chan"><button type="button" class="nut phu" id="nut-huy-xac-nhan">Hủy</button>
+    <button type="button" class="nut nguy-dac" id="nut-dong-y">Đồng ý</button></div>
+</dialog>
+</body>
+</html>

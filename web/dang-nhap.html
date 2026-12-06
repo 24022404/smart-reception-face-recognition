@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đăng nhập · FaceGreet</title>
+<link rel="icon" href="/anh/bieu-tuong.svg" type="image/svg+xml">
+<link rel="preload" href="/font/be-vietnam-pro-vietnamese-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/giao-dien.css">
+<link rel="stylesheet" href="/css/dang-nhap.css">
+<script type="module" src="/js/dang-nhap.js"></script>
+</head>
+<body class="trang-dang-nhap">
+<main class="khung-dang-nhap">
+  <a class="thuong-hieu" href="/" id="logo"><span class="chi-doc-man-hinh">Về trang chủ</span>FaceGreet</a>
+  <section class="the hop-dang-nhap" aria-labelledby="tieu-de">
+    <h1 id="tieu-de">Đăng nhập</h1>
+    <p class="phu">Dành cho quản trị viên và bảo vệ trực cổng.</p>
+    <div id="thong-diep" class="thong-bao-khung an" role="alert"></div>
+    <form id="form-dang-nhap" novalidate>
+      <div class="truong">
+        <label for="ten">Tên đăng nhập</label>
+        <input id="ten" name="ten_dang_nhap" type="text" autocomplete="username" required maxlength="64" autofocus>
+      </div>
+      <div class="truong">
+        <label for="mat-khau">Mật khẩu</label>
+        <div class="o-mat-khau">
+          <input id="mat-khau" name="mat_khau" type="password" autocomplete="current-password" required maxlength="256">
+          <button type="button" class="nut phu bieu-tuong" id="hien-mat-khau" aria-label="Hiện mật khẩu" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+      <button class="nut lon" type="submit" id="nut-dang-nhap">Đăng nhập</button>
+    </form>
+    <aside class="goi-y-demo" aria-label="Tài khoản DEMO">
+      <p><span class="demo">DEMO</span> Tài khoản thử do <code>./chay.sh</code> tạo:</p>
+      <ul>
+        <li>Quản trị: <b>quantri</b> / <b>quantri123</b></li>
+        <li>Bảo vệ: <b>baove</b> / <b>baove123</b></li>
+      </ul>
+    </aside>
+  </section>
+  <a href="/" class="ve-trang-chu">Về trang chủ</a>
+</main>
+</body>
+</html>
