@@ -1,70 +1,63 @@
-"""Đường dẫn dữ liệu và các cài đặt (chỉnh được ở trang Quản lý)."""
-import json
+"""Cấu hình đọc từ biến môi trường. Mọi biến đều có tiền tố FACEGREET_ và có giá trị mặc định."""
 import os
+from dataclasses import dataclass, field
+from pathlib import Path
 
-GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-THU_MUC_WEB = os.path.join(GOC, 'web')
-THU_MUC_DU_LIEU = os.environ.get('THU_MUC_DU_LIEU', os.path.join(GOC, 'du_lieu'))
-
-MAC_DINH = {
-    'ten_nha_may': 'Khu đô thị — Cổng chính',
-    'chong_gia_mao': True,
-    'giong_noi': True,
-    'giay_lang_vang': 30,     # người chưa được vào đứng lâu hơn -> báo lảng vảng
-    'lam_mo_truc_tiep': True, # làm mờ mặt người không cần xử lý trên hình trực tiếp
-    'so_khung': 3,            # số khung hình phải xem trước khi kết luận
-    'vung_nghi_ngo': 0.07,    # khoảng cách trên ngưỡng một chút -> "chưa chắc", xem thêm
-    'phut_gop': 10,           # cùng đối tượng trong khoảng này -> gộp vào một vụ việc
-    'phut_chuyen_cap': 2,     # bảo vệ chưa xử lý sau ngần này phút -> báo quản lý
-    'ngay_giu_anh': 7,        # tự xóa ảnh và vector người lạ
-    'llm_url': '',            # địa chỉ API kiểu OpenAI, để trống = chỉ dùng luật
-    'llm_model': '',
-    'llm_khoa': '',
-}
-GIOI_HAN = {'so_khung': (1, 8), 'vung_nghi_ngo': (0.0, 0.2), 'phut_gop': (1, 240),
-            'phut_chuyen_cap': (1, 120), 'ngay_giu_anh': (0, 90),
-            'giay_lang_vang': (5, 600)}
+GOC = Path(__file__).resolve().parent.parent
 
 
-class CaiDat:
-    def __init__(self, thu_muc):
-        self.file = os.path.join(thu_muc, 'cai_dat.json')
-        self.d = dict(MAC_DINH)
-        self.rieng = {}                       # mật khẩu đã băm
-        if os.path.exists(self.file):
-            with open(self.file, encoding='utf-8') as f:
-                luu = json.load(f)
-            self.rieng = luu.pop('_rieng', {})
-            self.d.update({k: v for k, v in luu.items() if k in MAC_DINH})
-            if 'công nghiệp' in self.d['ten_nha_may']:     # tên cổng mặc định của bản cũ
-                self.d['ten_nha_may'] = MAC_DINH['ten_nha_may']
+def _so(ten, mac_dinh, thap=None, cao=None):
+    gia_tri = os.environ.get(ten, '').strip()
+    if not gia_tri:
+        return mac_dinh
+    try:
+        so = type(mac_dinh)(gia_tri)
+    except ValueError:
+        raise SystemExit(f'Biến môi trường {ten}="{gia_tri}" không hợp lệ: cần một số.')
+    if (thap is not None and so < thap) or (cao is not None and so > cao):
+        raise SystemExit(f'Biến môi trường {ten}={so} nằm ngoài khoảng cho phép [{thap}, {cao}].')
+    return so
 
-    def luu(self):
-        tam = self.file + '.tam'
-        with open(tam, 'w', encoding='utf-8') as f:
-            json.dump({**self.d, '_rieng': self.rieng}, f, ensure_ascii=False, indent=2)
-        os.replace(tam, self.file)
 
-    def sua(self, moi):
-        for k, v in moi.items():
-            if k not in MAC_DINH:
-                continue
-            kieu = type(MAC_DINH[k])
-            if kieu is bool:
-                v = bool(v)
-            elif kieu in (int, float):
-                thap, cao = GIOI_HAN[k]
-                v = min(cao, max(thap, kieu(v)))
-            else:
-                v = str(v).strip()[:300]
-                if k == 'llm_khoa' and not v:     # ô khóa để trống = giữ khóa cũ
-                    continue
-                if k == 'llm_khoa' and v == '-':
-                    v = ''
-            self.d[k] = v
-        self.luu()
+def _co(ten, mac_dinh):
+    gia_tri = os.environ.get(ten, '').strip().lower()
+    if not gia_tri:
+        return mac_dinh
+    return gia_tri in ('1', 'true', 'yes', 'co', 'bat')
 
-    def cong_khai(self):
-        d = dict(self.d)
-        d['llm_co_khoa'] = bool(d.pop('llm_khoa'))
-        return d
+
+@dataclass
+class CauHinh:
+    host: str = field(default_factory=lambda: os.environ.get('FACEGREET_HOST', '127.0.0.1'))
+    cong: int = field(default_factory=lambda: _so('FACEGREET_CONG', 8000, 1, 65535))
+    thu_muc_du_lieu: Path = field(default_factory=lambda: Path(os.environ.get('FACEGREET_DU_LIEU', GOC / 'du_lieu')))
+    thu_muc_mo_hinh: Path = field(default_factory=lambda: Path(os.environ.get('FACEGREET_MO_HINH', GOC / 'mo_hinh')))
+    camera_gia: bool = field(default_factory=lambda: _co('FACEGREET_CAMERA_GIA', False))
+    ngay_giu_anh_nguoi_la: int = field(default_factory=lambda: _so('FACEGREET_NGAY_GIU_ANH', 7, 1, 365))
+    khung_toi_da_kb: int = field(default_factory=lambda: _so('FACEGREET_KHUNG_TOI_DA_KB', 1536, 64, 10240))
+    sao_luu_toi_da_mb: int = field(default_factory=lambda: _so('FACEGREET_SAO_LUU_TOI_DA_MB', 200, 1, 4096))
+    phut_phien: int = field(default_factory=lambda: _so('FACEGREET_PHUT_PHIEN', 480, 5, 10080))
+    so_lan_sai_toi_da: int = field(default_factory=lambda: _so('FACEGREET_SO_LAN_SAI', 5, 1, 100))
+    phut_khoa_dang_nhap: int = field(default_factory=lambda: _so('FACEGREET_PHUT_KHOA', 15, 1, 1440))
+    giay_cho_csdl: float = field(default_factory=lambda: _so('FACEGREET_GIAY_CHO_CSDL', 3.0, 0.05, 60.0))
+    muc_log: str = field(default_factory=lambda: os.environ.get('FACEGREET_LOG', 'INFO').upper())
+
+    @property
+    def file_csdl(self):
+        return self.thu_muc_du_lieu / 'facegreet.db'
+
+    @property
+    def file_khoa(self):
+        return self.thu_muc_du_lieu / 'khoa_ma_hoa.key'
+
+    @property
+    def thu_muc_log(self):
+        return self.thu_muc_du_lieu / 'log'
+
+    @property
+    def thu_muc_sao_luu_tu_dong(self):
+        return self.thu_muc_du_lieu / 'sao_luu_tu_dong'
+
+
+THU_MUC_WEB = GOC / 'web'
+THU_MUC_MAU_DEMO = GOC / 'mau_demo'

@@ -1,31 +1,85 @@
-"""Chạy hệ thống:  python app.py   (hoặc  bash chay.sh)"""
+"""Chạy máy chủ FaceGreet:  python app.py   (./chay.sh gọi file này sau khi cài đặt xong)
+
+Biến môi trường: xem README, mục "Cấu hình".
+"""
+import logging
 import os
 import socket
 import sys
+import threading
+import time
+import urllib.request
 import webbrowser
 
-os.environ.setdefault('TF_USE_LEGACY_KERAS', '1')
-os.environ.setdefault('TF_CPP_MIN_LOG_LEVEL', '3')
-os.environ.setdefault('TF_ENABLE_ONEDNN_OPTS', '0')
 for luong in (sys.stdout, sys.stderr):
     if hasattr(luong, 'reconfigure'):
-        luong.reconfigure(encoding='utf-8', errors='replace')   # in tiếng Việt trên Windows
+        luong.reconfigure(encoding='utf-8', errors='replace')   # in được tiếng Việt trên Windows
+
+from backend.cau_hinh import CauHinh  # noqa: E402
+from backend.khoi_tao import TAI_KHOAN_DEMO, cai_log  # noqa: E402
 
 
-def cong_dang_ban(cong):
-    with socket.socket() as s:
-        s.settimeout(1)
-        return s.connect_ex(('127.0.0.1', cong)) == 0
+def cong_trong(host, cong):
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        try:
+            s.bind((host, cong))
+            return True
+        except OSError:
+            return False
+
+
+def chon_cong(host, cong_muon):
+    for cong in range(cong_muon, cong_muon + 20):
+        if cong_trong(host, cong):
+            return cong
+    return None
+
+
+def mo_trinh_duyet_khi_san_sang(dia_chi, mo):
+    for _ in range(120):
+        try:
+            with urllib.request.urlopen(dia_chi + '/api/suc_khoe', timeout=2) as r:
+                if r.status == 200:
+                    break
+        except OSError:
+            time.sleep(0.5)
+    print('\n' + '=' * 64)
+    print(f'  FaceGreet đã chạy:  {dia_chi}')
+    for ten, mk, vai, _ in TAI_KHOAN_DEMO:
+        print(f'  Tài khoản demo ({ "quản trị" if vai == "quan_tri" else "bảo vệ" }):  {ten} / {mk}')
+    print('  Dừng máy chủ: bấm Ctrl + C trong cửa sổ này.')
+    print('=' * 64 + '\n', flush=True)
+    if mo:
+        try:
+            webbrowser.open(dia_chi)
+        except Exception:
+            print('Không tự mở được trình duyệt. Hãy mở địa chỉ trên bằng tay.')
+
+
+def main():
+    ch = CauHinh()
+    cai_log(ch)
+    log = logging.getLogger('facegreet')
+    cong = chon_cong(ch.host, ch.cong)
+    if cong is None:
+        print(f'Các cổng từ {ch.cong} đến {ch.cong + 19} đều đang bị chiếm. '
+              f'Đặt cổng khác, ví dụ:  FACEGREET_CONG=9000 ./chay.sh')
+        return 1
+    if cong != ch.cong:
+        print(f'Cổng {ch.cong} đang bị chương trình khác dùng -> chuyển sang cổng {cong}.')
+    ch.cong = cong
+    dia_chi = f'http://{"127.0.0.1" if ch.host in ("0.0.0.0", "127.0.0.1") else ch.host}:{cong}'
+    if ch.camera_gia:
+        log.info('Đang bật CAMERA GIẢ (FACEGREET_CAMERA_GIA=1): màn hình cổng dùng video mẫu DEMO thay webcam.')
+    import uvicorn
+    from backend.may_chu import tao_ung_dung
+    app = tao_ung_dung(ch)
+    mo = os.environ.get('FACEGREET_MO_TRINH_DUYET', '1') != '0'
+    threading.Thread(target=mo_trinh_duyet_khi_san_sang, args=(dia_chi, mo), daemon=True).start()
+    uvicorn.run(app, host=ch.host, port=cong, log_config=None, log_level='warning', timeout_graceful_shutdown=2,
+                ws_ping_interval=20, ws_ping_timeout=20)
+    return 0
 
 
 if __name__ == '__main__':
-    cong = int(os.environ.get('CONG', '8000'))
-    if cong_dang_ban(cong):
-        print(f'Cổng {cong} đang được dùng — có thể hệ thống đã chạy ở một cửa sổ khác.')
-        print('Hãy tắt cửa sổ đó (Ctrl + C) rồi chạy lại. Hoặc chạy cổng khác:  CONG=8001 bash chay.sh')
-        webbrowser.open(f'http://127.0.0.1:{cong}')
-        sys.exit(1)
-    print('Đang nạp model, đợi một chút. Trình duyệt sẽ tự mở...', flush=True)
-    import uvicorn
-    uvicorn.run('backend.may_chu:app', host='127.0.0.1', port=cong, log_level='warning',
-                timeout_graceful_shutdown=2)   # trang web đang mở cũng không giữ chân Ctrl + C
+    sys.exit(main())
